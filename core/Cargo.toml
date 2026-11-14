@@ -1,0 +1,11 @@
+[package]
+name = "core"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+[lib]
+# Disable standard test/bench harnesses since we have no std/core
+test = false
+doctest = false
+bench = false

@@ -1,0 +1,13 @@
+[package]
+name = "core-test"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+core = { path = "../core" }
+
+[[bin]]
+name = "core-test"
+test = false
+doctest = false
+bench = false
