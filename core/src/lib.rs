@@ -24,26 +24,39 @@
 //# It should also be declared in modules for pub trait, struct, enum, variant, or function with
 //# ![stable(...)] or ![unstable(...)].
 //# Finally it should also be declared at create level like this:
+
+//# 46
 #![stable(feature = "core", since = "1.6.0")]
 
+//# 75
 #![no_core]                     //# w/o: e.g. found duplicate lang item `sized`
                                 //# the lang item is first defined in crate `core` (which `std` depends on)
-
+//
+//# 79
 // Lints:
 #![allow(internal_features)]    //# the feature `lang_items` is internal to the compiler or standard library
                                 //# using it is strongly discouraged
                                 //# but we need in our learning implementation op core
 //
+//# 135
 // Language features:
 // tidy-alphabetical-start
+#![feature(const_trait_impl)]   //# triggered first by 'T: [const] Destruct' in pub const fn unwrap_or
 #![feature(fundamental)]        //# see comments at #[fundamental]
 #![feature(lang_items)]         //# w/o -> error msg: 'lang items are subject to change'
                                 //# add `#![feature(lang_items)]` to the crate attributes to enable
 #![feature(no_core)]            //# the `#[no_core]` attribute is an experimental feature
                                 //# add `#![feature(no_core)]` to the crate attributes to enable
+#![feature(rustc_attrs)]        //# triggered first by #[rustc_on_unimplemented in 'pub const trait Destruct'
 #![feature(staged_api)]         //# w/o -> 'stability attributes may not be used outside of the standard library'
                                 //# but it needs to maintain all such attributes in standard core
+// tidy-alphabetical-end
 
+//# 287
 /* Core language traits */
 
+//# 295
 pub mod marker;
+
+//# 315
+pub mod option;

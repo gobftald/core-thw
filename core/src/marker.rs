@@ -4,24 +4,25 @@
 //! their intrinsic properties. These classifications are represented
 //! as traits.
 
+//# 7
 #![stable(feature = "rust1", since = "1.0.0")]
 
-// Why Sized, MetaSized and PointeeSized are needed:
-//
-// even the empty 'pub extern "C" fn _start() -> !' in core_test/main gives error:
-// error: requires `sized` lang_item
-//
-// the compiler checks whether the return type of every function (! in _start() -> !)
-// is Sized during ABI and layout calculation.
-// ABI and return-slot check: When rustc lowers a function signature (especially extern "C") to
-// machine code, it inspects the return type (!, the never type) to determine how values are
-// returned in registers or on the stack.
-// Built-in Sized check on return types: As part of computing a type's layout and ABI (layout_of),
-// rustc queries whether the return type implements Sized (#[lang = "sized"]).
-//
-// No fallback in #![no_core]: Even though ! (never) is a built-in primitive type that never returns
-// at runtime, rustc cannot answer the query "is ! Sized?" until the #[lang = "sized"] trait (along
-// with its supertraits MetaSized and PointeeSized) has been defined and loaded into the crate.
+//# Why Sized, MetaSized and PointeeSized are needed:
+//#
+//# even the empty 'pub extern "C" fn _start() -> !' in core_test/main gives error:
+//# error: requires `sized` lang_item
+//#
+//# the compiler checks whether the return type of every function (! in _start() -> !)
+//# is Sized during ABI and layout calculation.
+//# ABI and return-slot check: When rustc lowers a function signature (especially extern "C") to
+//# machine code, it inspects the return type (!, the never type) to determine how values are
+//# returned in registers or on the stack.
+//# Built-in Sized check on return types: As part of computing a type's layout and ABI (layout_of),
+//# rustc queries whether the return type implements Sized (#[lang = "sized"]).
+//#
+//# No fallback in #![no_core]: Even though ! (never) is a built-in primitive type that never returns
+//# at runtime, rustc cannot answer the query "is ! Sized?" until the #[lang = "sized"] trait (along
+//# with its supertraits MetaSized and PointeeSized) has been defined and loaded into the crate.
 
 // In modern Rust he compiler's type system organizes size guarantees into a three-tier trait hierarchy:
 // PointeeSized, MetaSized, and Sized.
@@ -74,36 +75,109 @@
 // the implicit T: Sized bound down to T: MetaSized (so pointers like &T still know how to compute T's
 // size and alignment at runtime).
 
+//# 109
 /// Types with a constant size known at compile time.
-#[lang = "sized"]
-// #[fundamental] tells the Rust compiler's coherence (orphan rule) checker that Sized, MetaSized,
-// and PointeeSized have special, fixed behavior across all crates so downstream crates can safely
-// write generic trait implementations without triggering coherence conflicts.
-//
-// Overriding standard orphan rules: Normally, Rust prevents downstream crates from implementing
-// a foreign trait for a foreign type (or writing blanket impl<T> ForeignTrait for LocalType<T>)
-// if a future version of core might add a conflicting implementation.
-//
-// Negative reasoning guarantee: Marking Sized as #[fundamental] promises the compiler that core
-// will never dynamically add Sized to a type that is currently unsized (?Sized). Because of this
-// guarantee, downstream crates can rely on whether a type implements Sized or not when writing
-// impl blocks.
-//
-// In short, #[fundamental] locks down the coherence rules for Sized, MetaSized, and PointeeSized
-// so any downstream crate (like our core-test binary) can implement traits for its own types cleanly
-// without orphan-rule errors.
-#[fundamental]
+///
+/// All type parameters have an implicit bound of `Sized`. The special syntax
+/// `?Sized` can be used to remove this bound if it's not appropriate.
+///
+/// ```
+/// # #![allow(dead_code)]
+/// struct Foo<T>(T);
+/// struct Bar<T: ?Sized>(T);
+///
+/// // struct FooUse(Foo<[i32]>); // error: Sized is not implemented for [i32]
+/// struct BarUse(Bar<[i32]>); // OK
+/// ```
+///
+/// The one exception is the implicit `Self` type of a trait. A trait does not
+/// have an implicit `Sized` bound as this is incompatible with [trait object]s
+/// where, by definition, the trait needs to work with all possible implementors,
+/// and thus could be any size.
+///
+/// Although Rust will let you bind `Sized` to a trait, you won't
+/// be able to use it to form a trait object later:
+///
+/// ```
+/// # #![allow(unused_variables)]
+/// trait Foo { }
+/// trait Bar: Sized { }
+///
+/// struct Impl;
+/// impl Foo for Impl { }
+/// impl Bar for Impl { }
+///
+/// let x: &dyn Foo = &Impl;    // OK
+/// // let y: &dyn Bar = &Impl; // error: the trait `Bar` cannot be made into an object
+/// ```
+///
+/// [trait object]: ../../book/ch17-02-trait-objects.html
+#[doc(alias = "?", alias = "?Sized")]
 #[stable(feature = "rust1", since = "1.0.0")]
-pub trait Sized: MetaSized {}
+#[lang = "sized"]
+#[diagnostic::on_unimplemented(
+    message = "the size for values of type `{Self}` cannot be known at compilation time",
+    label = "doesn't have a size known at compile-time"
+)]
+//# #[fundamental] tells the Rust compiler's coherence (orphan rule) checker that Sized, MetaSized,
+//# and PointeeSized have special, fixed behavior across all crates so downstream crates can safely
+//# write generic trait implementations without triggering coherence conflicts.
+//#
+//# Overriding standard orphan rules: Normally, Rust prevents downstream crates from implementing
+//# a foreign trait for a foreign type (or writing blanket impl<T> ForeignTrait for LocalType<T>)
+//# if a future version of core might add a conflicting implementation.
+//#
+//# Negative reasoning guarantee: Marking Sized as #[fundamental] promises the compiler that core
+//# will never dynamically add Sized to a type that is currently unsized (?Sized). Because of this
+//# guarantee, downstream crates can rely on whether a type implements Sized or not when writing
+//# impl blocks.
+//#
+//# In short, #[fundamental] locks down the coherence rules for Sized, MetaSized, and PointeeSized
+//# so any downstream crate (like our core-test binary) can implement traits for its own types cleanly
+//# without orphan-rule errors.
+#[fundamental]
+//# 161
+pub trait Sized: MetaSized {
+    // Empty.
+}
 
+//#164
 /// Types whose size can be determined from pointer metadata.
+#[unstable(feature = "sized_hierarchy", issue = "none")]
 #[lang = "meta_sized"]
+#[diagnostic::on_unimplemented(
+    message = "the size for values of type `{Self}` cannot be known",
+    label = "doesn't have a known size"
+)]
 #[fundamental]
-#[unstable(feature = "sized_hierarchy", issue = "none")]
-pub trait MetaSized: PointeeSized {}
+//# 179
+pub trait MetaSized: PointeeSized {
+    // Empty
+}
 
+//# 182
 /// Types that may or may not have a constant size known at compile time.
-#[lang = "pointee_sized"]
-#[fundamental]
 #[unstable(feature = "sized_hierarchy", issue = "none")]
-pub trait PointeeSized {}
+#[lang = "pointee_sized"]
+#[diagnostic::on_unimplemented(
+    message = "values of type `{Self}` may or may not have a size",
+    label = "may or may not have a known size"
+)]
+#[fundamental]
+//# 193
+pub trait PointeeSized {
+    // Empty
+}
+
+//# 1050
+/// A marker for types that can be dropped.
+///
+/// This should be used for `[const]` bounds,
+/// as non-const bounds will always hold for every type.
+#[unstable(feature = "const_destruct", issue = "133214")]
+#[rustc_const_unstable(feature = "const_destruct", issue = "133214")]
+#[lang = "destruct"]
+#[rustc_on_unimplemented(message = "can't drop `{Self}`", append_const_msg)]
+//# triggered first by 'T: [const] Destruct' in pub const fn unwrap_or
+//# 1060
+pub const trait Destruct {}
