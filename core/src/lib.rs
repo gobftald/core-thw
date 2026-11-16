@@ -38,7 +38,7 @@
                                 //# using it is strongly discouraged
                                 //# but we need in our learning implementation op core
 //
-//# 135
+//# 118
 // Language features:
 // tidy-alphabetical-start
 #![feature(const_trait_impl)]   //# triggered first by 'T: [const] Destruct' in pub const fn unwrap_or
@@ -47,16 +47,34 @@
                                 //# add `#![feature(lang_items)]` to the crate attributes to enable
 #![feature(no_core)]            //# the `#[no_core]` attribute is an experimental feature
                                 //# add `#![feature(no_core)]` to the crate attributes to enable
+#![feature(prelude_import)]     //# triggered first by 'use prelude::rust_2024::*;' in this file
 #![feature(rustc_attrs)]        //# triggered first by #[rustc_on_unimplemented in 'pub const trait Destruct'
 #![feature(staged_api)]         //# w/o -> 'stability attributes may not be used outside of the standard library'
                                 //# but it needs to maintain all such attributes in standard core
 // tidy-alphabetical-end
 
-//# 287
+//# 193
+// allow using `core::` in intra-doc links
+#[allow(unused_extern_crates)]
+extern crate self as core;
+
+//# 197
+/* The core prelude, not as all-encompassing as the std prelude */
+// The compiler expects the prelude definition to be defined before it's use statement.
+//# 199
+pub mod prelude;
+
+//# 201
+#[prelude_import]
+#[allow(unused)]
+//# 203
+use prelude::rust_2024::*;
+
+//# 269
 /* Core language traits */
 
-//# 295
+//# 278
 pub mod marker;
 
-//# 315
+//# 298
 pub mod option;
