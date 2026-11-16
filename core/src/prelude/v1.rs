@@ -10,7 +10,14 @@
 #[stable(feature = "core_prelude", since = "1.4.0")]
 #[doc(no_inline)]
 //# 13
-pub use crate::marker::Sized;
+pub use crate::marker::{Copy, Sized};
+
+//# 29
+// Re-exported types and traits
+#[stable(feature = "core_prelude", since = "1.4.0")]
+#[doc(no_inline)]
+//# 32
+pub use crate::clone::Clone;
 
 //# 45
 //# It tells rustdoc to render a pub use re-export as a clickable link in the "Re-exports"

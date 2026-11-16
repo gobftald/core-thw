@@ -73,6 +73,8 @@ use prelude::rust_2024::*;
 //# 269
 /* Core language traits */
 
+//# 272
+pub mod clone;
 //# 278
 pub mod marker;
 
