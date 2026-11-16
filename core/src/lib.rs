@@ -43,6 +43,10 @@
 // tidy-alphabetical-start
 #![feature(auto_traits)]        //# triggered first by 'T: [const] Destruct' in pub const fn unwrap_or
                                 //# and fn clone_from
+#![feature(const_destruct)]     //# triggered first by 'dropable' values, for self and default in
+                                //# unwrap_or(self, default: T)
+                                //# and self in fn clone_from(&mut self, source: &Self
+                                //# becasue of their const context
 #![feature(const_trait_impl)]   //# triggered first by 'T: [const] Destruct' in pub const fn unwrap_or
 #![feature(fundamental)]        //# see comments at #[fundamental]
 #![feature(lang_items)]         //# w/o -> error msg: 'lang items are subject to change'

@@ -54,6 +54,17 @@ impl<T> Option<T> {
     //#[rustc_allow_const_fn_unstable(const_precise_live_drops)]
     // 1038
     pub const fn unwrap_or(self, default: T) -> T
+    //# both self and default complain about '#![feature(const_destruct)]'
+    //# default: T case is trivial, see 'T: [const] Destruct,' below
+    //# but self (Option<T>) is not so trivial:
+    //# - In Option::Some(val) => val: You destructured self and moved its inner field val (T).
+    //# The outer self (Option<T>) variable still sits in its stack slot and reaches the end of the
+    //# function scope }
+    //# - In Option::None => default: self was never moved at all—it still holds the Option::None
+    //# value until the closing brace }, where self goes out of scope and is dropped.
+    //#
+    //# Without #![feature(const_destruct)] rustc does not activate the [const] Destruct effect goal
+    //# solver during const-safety checking—so it ignores the where Self: [const] Destruct bound 
     where
         //# This also requires the Freeze auto trait (#[lang = "freeze"]) in core::marker whenever it
         //# evaluates const destructors ([const] Destruct) or interior mutability checks during const

@@ -75,7 +75,7 @@
 // the implicit T: Sized bound down to T: MetaSized (so pointers like &T still know how to compute T's
 // size and alignment at runtime).
 
-//# 109
+//# 110
 /// Types with a constant size known at compile time.
 ///
 /// All type parameters have an implicit bound of `Sized`. The special syntax
@@ -141,7 +141,7 @@ pub trait Sized: MetaSized {
     // Empty.
 }
 
-//#164
+//#165
 /// Types whose size can be determined from pointer metadata.
 #[unstable(feature = "sized_hierarchy", issue = "none")]
 #[lang = "meta_sized"]
@@ -150,7 +150,7 @@ pub trait Sized: MetaSized {
     label = "doesn't have a known size"
 )]
 #[fundamental]
-//# 179
+//# 178
 pub trait MetaSized: PointeeSized {
     // Empty
 }

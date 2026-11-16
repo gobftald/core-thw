@@ -111,6 +111,11 @@ pub const trait Clone: Sized {
         Self: [const] Destruct,
     {
         *self = source.clone() 
+        //# self complains about '#![feature(const_destruct)]'
+        //# since the previous value stored inside *self (self: &mut Self) gets overwritten
+        // when *self = ... executes.
+        //# Without #![feature(const_destruct)] rustc does not activate the [const] Destruct effect goal
+        //# solver during const-safety checking—so it ignores the where Self: [const] Destruct bound
     }
 
     //# These two methods triggered first 'requires `legacy_receiver lang_item' error
