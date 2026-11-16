@@ -55,6 +55,20 @@ impl<T> Option<T> {
     // 1038
     pub const fn unwrap_or(self, default: T) -> T
     where
+        //# This also requires the Freeze auto trait (#[lang = "freeze"]) in core::marker whenever it
+        //# evaluates const destructors ([const] Destruct) or interior mutability checks during const
+        //# evaluation.
+        //#
+        //# When rustc checks whether dropping default: T inside a const fn (T: [const] Destruct) is safe
+        //# at compile time, it verifies whether T contains any interior mutability (UnsafeCell) that could
+        //# be mutated during destruction. To make that determination, the compiler looks up the freeze lang
+        //# item (#[lang = "freeze"]).
+        //# Since const values are strictly immutable and can be placed directly into read-only memory
+        //# segments like .rodata. So any attempt to write to an UnsafeCell inside it at runtime causes an
+        //# immediate hardware memory protection fault / crash.
+        //#
+        //# Because Freeze is an auto trait, rustc automatically implements it for all types that don't
+        //# contain UnsafeCell — you do not need to write any impl Freeze blocks manually.
         T: [const] Destruct,
     {
         match self {

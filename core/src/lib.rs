@@ -41,6 +41,8 @@
 //# 118
 // Language features:
 // tidy-alphabetical-start
+#![feature(auto_traits)]        //# triggered first by 'T: [const] Destruct' in pub const fn unwrap_or
+                                //# and fn clone_from
 #![feature(const_trait_impl)]   //# triggered first by 'T: [const] Destruct' in pub const fn unwrap_or
 #![feature(fundamental)]        //# see comments at #[fundamental]
 #![feature(lang_items)]         //# w/o -> error msg: 'lang items are subject to change'
@@ -77,6 +79,7 @@ use prelude::rust_2024::*;
 pub mod clone;
 //# 278
 pub mod marker;
+pub mod ops;
 
 //# 298
 pub mod option;

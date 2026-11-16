@@ -105,9 +105,12 @@ pub const trait Clone: Sized {
     //# 245
     fn clone_from(&mut self, source: &Self)
     where
+        //# At this development stage there is only one other '[const] Destruct'
+        //# in 'fn unwrap_or' in option module. And that also requires the Freeze
+        //# auto trait (#[lang = "freeze"]). See comments there.
         Self: [const] Destruct,
     {
-        *self = source.clone()
+        *self = source.clone() 
     }
 
     //# These two methods triggered first 'requires `legacy_receiver lang_item' error
