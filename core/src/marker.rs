@@ -169,6 +169,20 @@ pub trait PointeeSized {
     // Empty
 }
 
+//# 278
+/// Types whose values can be duplicated simply by copying bits.
+#[stable(feature = "rust1", since = "1.0.0")]
+#[lang = "copy"]
+//# This gives rustc a stable internal name to find standard library items so it can
+//# generate helpful error messages, lints, and fix suggestions.
+//# It needs '#![feature(rustc_attrs)]'
+#[rustc_diagnostic_item = "Copy"]
+//# 457
+pub trait Copy: Clone {
+    // Empty.
+    //# It needs Clone
+}
+
 //# 1050
 /// A marker for types that can be dropped.
 ///
