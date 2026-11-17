@@ -5,16 +5,41 @@
 //! does not. [`Option`] types are very common in Rust code, as
 //! they have a number of uses:
 
-//# 582
+//# 577
 #![stable(feature = "rust1", since = "1.0.0")]
 
 //# 580
 use crate::marker::Destruct;
 
-//# 596
+//# 586
 /// The `Option` type. See [the module level documentation](self) for more.
+//# Tell the documentation search engine to look inside wrapper types like Option<T>
+//# or Result<T, E> when matching function signatures.
+//#
+//# Improves Type Search: When a user searches rustdoc by type signature (for example,
+//# searching -> u32), #[doc(search_unbox)] allows the search index to match functions 
+//# that return Option<u32> or Result<u32, Error> as if u32 were unboxed.
+#[doc(search_unbox)]
+//#[derive(Copy, Debug, Hash)]
+//#[derive_const(Eq)]
+#[rustc_diagnostic_item = "Option"]
+#[lang = "Option"]
 #[stable(feature = "rust1", since = "1.0.0")]
-//# 600
+//# Suppresses a Clippy linter warning that fires when a type uses #[derive(Hash)] alongside a
+//# manual impl PartialEq instead of #[derive(PartialEq)].
+//#
+//# Hash-Equality Contract (k1 == k2 implies hash(k1) == hash(k2)): Rust requires that two equal
+//# values produce the exact same hash. When a type derives Hash automatically (which hashes every
+//# field) while implementing PartialEq manually (which might ignore or normalize certain fields),
+//# Clippy warns (clippy::derived_hash_with_manual_eq) because the manual equality logic could
+//# accidentally violate the hash contract.
+//#
+//# Types in core (such as Option<T> or Result<T, E>) derive Hash while implementing PartialEq
+//# manually to attach #[rustc_const_unstable] / const PartialEq attributes or custom ne optimizations.
+//# Because the manual PartialEq still compares the exact same fields as #[derive(Hash)], core adds
+//# #[allow(clippy::derived_hash_with_manual_eq)] to silence the false positive.
+#[allow(clippy::derived_hash_with_manual_eq)] // PartialEq is manually implemented equivalently
+//# 594
 pub enum Option<T> {
     /// No value.
     #[lang = "None"]
@@ -26,14 +51,14 @@ pub enum Option<T> {
     Some(#[stable(feature = "rust1", since = "1.0.0")] T),
 }
 
-//# 611
+//# 605
 /////////////////////////////////////////////////////////////////////////////
 // Type implementation
 /////////////////////////////////////////////////////////////////////////////
 
-//# 615
+//# 609
 impl<T> Option<T> {
-    //# 1020
+    //# 1014
     /// Returns the contained [`Some`] value or a provided default.
     ///
     /// Arguments passed to `unwrap_or` are eagerly evaluated; if you are passing
@@ -50,9 +75,44 @@ impl<T> Option<T> {
     /// ```
     #[inline]
     #[stable(feature = "rust1", since = "1.0.0")]
+    //# It is an internal compiler attribute that lets a #[stable] const fn use an unstable
+    //# const feature internally without exposing that unstable requirement to callers.
+    //#
+    //# Normally, a #[stable] const fn can only call other stable const operations so that
+    //# stable Rust users never accidentally depend on incomplete const evaluation rules. 
+    //# However, core authors often need to use unstable const capabilities inside a function
+    //# whose public API is already stable.
+    //#
+    //# Adding #[rustc_allow_const_fn_unstable(...)] tells rustc to bypass that stability check
+    //# inside the function body while keeping the function callable in stable const contexts.
+    //#
+    //# What const_precise_live_drops Does Specifically
+    //# - Default Conservative Check (Without const_precise_live_drops): By default, rustc's
+    //# const evaluator forbids dropping non-Copy generic values (T) inside a const fn, even on
+    //# code paths where the value was already moved out.
+    //#     - rustc looks at all local variables and parameters of type T (where T is generic 
+    //#     and not bounded by T: Copy).
+    //#     - Because T might implement Drop, the basic checker sees a local binding of type T 
+    //#     (like self or default or an intermediate variable let x = val;) and conservatively 
+    //#     says: "This function has a non-Copy generic binding T that reaches a scope exit / drop
+    //#     point—rejected in const fn."
+	//#     - It does not trace every branch of a match or if to prove whether the value was moved
+    //#     out along every single branch.
+    //# - Flow-Sensitive Check (With const_precise_live_drops):
+    //#     - const_precise_live_drops turns on precise liveness analysis (the same move/initialization
+    //#     tracking used for runtime MIR drop elaboration).
+    //#     - Instead of rejecting the whole function just because a generic T binding exists, rustc
+    //#     traces each branch individually:
+    //#         - If x: T was moved out before the end of the branch, rustc proves its drop flag is 
+    //#         "uninitialized/moved" and allows it.
+    //#         - It only rejects the const fn if a generic T actually remains live and unmoved at a
+    //#         drop point (such as default in unwrap_or when T actually has a custom Drop impl).
+    //#         It is why 'T: [const] Destruct,', meaning T must have a const destructor such as
+    //#         T: Copy or a const impl Drop—before unwrap_or can be called in a const context.
+    //# Requires #![feature(rustc_attrs)]
+    #[rustc_allow_const_fn_unstable(const_precise_live_drops)]
     #[rustc_const_unstable(feature = "const_option_ops", issue = "143956")]
-    //#[rustc_allow_const_fn_unstable(const_precise_live_drops)]
-    // 1038
+    // 1032
     pub const fn unwrap_or(self, default: T) -> T
     //# both self and default complain about '#![feature(const_destruct)]'
     //# default: T case is trivial, see 'T: [const] Destruct,' below
@@ -66,6 +126,19 @@ impl<T> Option<T> {
     //# Without #![feature(const_destruct)] rustc does not activate the [const] Destruct effect goal
     //# solver during const-safety checking—so it ignores the where Self: [const] Destruct bound 
     where
+        //# '#![feature(const_trait_impl)]' is needed for [const]
+        //# Normally in Rust, trait methods (like Clone::clone, PartialEq::eq, or Drop::drop) cannot
+        //# be called inside a const fn or const block because the compiler doesn't know if a generic
+        //# T's implementation can run at compile time.
+        //#
+        //# '#![feature(const_trait_impl)]' solves this by introducing const trait bounds and const
+        //# implementations:
+        //# - pub const trait Clone (or const impl Clone for u32): Marks a trait and its implementations
+        //# as safe to execute during compile-time const evaluation.
+        //# - T: [const] Destruct or T: [const] Clone: Allows a const fn to call trait methods (or run
+        //# destructors) on a generic type T when evaluated at compile time, while still working normally
+        //# at runtime for non-const types.
+        //#
         //# This also requires the Freeze auto trait (#[lang = "freeze"]) in core::marker whenever it
         //# evaluates const destructors ([const] Destruct) or interior mutability checks during const
         //# evaluation.
@@ -83,8 +156,15 @@ impl<T> Option<T> {
         T: [const] Destruct,
     {
         match self {
+            //# Some and None comes from prelude
             Some(x) => x,
             None => default,
         }
+
+        //# Rustc also requires the Copy lang item (#[lang = "copy"]) because your
+        //# const fn unwrap_or (with T: [const] Destruct and Freeze) triggers the compiler's internal 
+        //# s_copy / trivial-drop check during const evaluation.
+        //# See comments above for '#[rustc_allow_const_fn_unstable(const_precise_live_drops)]'
     }
+//# 2028
 }

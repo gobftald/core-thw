@@ -46,6 +46,16 @@ use crate::marker::Destruct;
 #[stable(feature = "rust1", since = "1.0.0")]
 #[lang = "clone"]
 #[rustc_diagnostic_item = "Clone"]
+//# Internal compiler attribute that tells rustc's dead-code analyzer (dead_code lint)
+//# to ignore field reads inside a marked trait or method so unused struct fields still
+//# trigger "field is never read" warnings.
+//#
+//# Normally, when any method reads self.my_field, rustc marks my_field as "used" and
+//# suppresses the dead_code warning. However, automatic #[derive(...)] macros generate
+//# boilerplate code that reads every field on a struct even if the user never uses that
+//# field anywhere else in their program. This attribute prevents False Suppression of
+//# dead_code Warnings
+#[rustc_trivial_field_reads]
 #[rustc_const_unstable(feature = "const_clone", issue = "142757")]
 //# 194
 pub const trait Clone: Sized {

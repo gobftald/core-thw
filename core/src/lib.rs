@@ -38,52 +38,57 @@
                                 //# using it is strongly discouraged
                                 //# but we need in our learning implementation op core
 //
-//# 118
+//# 135
 // Language features:
 // tidy-alphabetical-start
 #![feature(auto_traits)]        //# triggered first by 'T: [const] Destruct' in pub const fn unwrap_or
-                                //# and fn clone_from
+                                //# and fn clone_from in option module
 #![feature(const_destruct)]     //# triggered first by 'dropable' values, for self and default in
-                                //# unwrap_or(self, default: T)
-                                //# and self in fn clone_from(&mut self, source: &Self
+                                //# unwrap_or(self, default: T) in option module
+                                //# and self in fn clone_from(&mut self, source: &Self) in clone module
                                 //# becasue of their const context
-#![feature(const_trait_impl)]   //# triggered first by 'T: [const] Destruct' in pub const fn unwrap_or
-#![feature(fundamental)]        //# see comments at #[fundamental]
+#![feature(const_trait_impl)]   //# triggered first by 'T: [const] Destruct' in pub const fn unwrap_or in
+                                //# option module
+#![feature(fundamental)]        //# see comments at #[fundamental] in marker module
 #![feature(lang_items)]         //# w/o -> error msg: 'lang items are subject to change'
                                 //# add `#![feature(lang_items)]` to the crate attributes to enable
 #![feature(no_core)]            //# the `#[no_core]` attribute is an experimental feature
                                 //# add `#![feature(no_core)]` to the crate attributes to enable
-#![feature(prelude_import)]     //# triggered first by 'use prelude::rust_2024::*;' in this file
+#![feature(prelude_import)]     //# triggered first by 'use prelude::rust_2024::*;' in prelude module
+#![feature(rustc_allow_const_fn_unstable)]  //# triggered first in pub const fn unwrap_or in option module
 #![feature(rustc_attrs)]        //# triggered first by #[rustc_on_unimplemented in 'pub const trait Destruct'
+                                //# in marker module
+#![feature(rustdoc_internals)]  //# triggered first by #[doc(search_unbox)]
 #![feature(staged_api)]         //# w/o -> 'stability attributes may not be used outside of the standard library'
                                 //# but it needs to maintain all such attributes in standard core
 // tidy-alphabetical-end
 
-//# 193
+//# 209
 // allow using `core::` in intra-doc links
 #[allow(unused_extern_crates)]
+//# 211
 extern crate self as core;
 
-//# 197
+//# 213
 /* The core prelude, not as all-encompassing as the std prelude */
 // The compiler expects the prelude definition to be defined before it's use statement.
-//# 199
+//# 215
 pub mod prelude;
 
-//# 201
+//# 217
 #[prelude_import]
 #[allow(unused)]
-//# 203
+//# 219
 use prelude::rust_2024::*;
 
-//# 269
+//# 287
 /* Core language traits */
 
-//# 272
+//# 290
 pub mod clone;
-//# 278
+//# 295
 pub mod marker;
 pub mod ops;
 
-//# 298
+//# 35
 pub mod option;

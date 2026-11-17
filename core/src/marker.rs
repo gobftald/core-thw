@@ -75,7 +75,7 @@
 // the implicit T: Sized bound down to T: MetaSized (so pointers like &T still know how to compute T's
 // size and alignment at runtime).
 
-//# 110
+//# 109
 /// Types with a constant size known at compile time.
 ///
 /// All type parameters have an implicit bound of `Sized`. The special syntax
@@ -136,7 +136,51 @@
 //# so any downstream crate (like our core-test binary) can implement traits for its own types cleanly
 //# without orphan-rule errors.
 #[fundamental]
-//# 161
+//# In Rust, overlapping trait implementations are forbidden (error[E0119]: conflicting
+//# implementations of trait). If you write impl<T> MyTrait for T, you cannot also write
+//# impl<T: Copy> MyTrait for T.
+//#
+//# Specialization removes that restriction by marking the general implementation's methods with
+//# default, allowing a more specific impl to override them.
+//#
+//# But the two types of specialization (specialisation and min_specialisation) is provided only
+//# if this trait was attributed.
+//#
+//# Rustc erases lifetimes before compiling machine code because lifetimes have zero runtime
+//# representation. Dpecializing on a lifetime bound like where T: 'static can cause rustc to
+//# pick the wrong impl and trigger undefined behavior.
+//#
+//# '#[rustc_specialization_trait]' on Sized tells rustc's specialization checker that T: Sized
+//# is a purely structural, lifetime-independent property—so specialized impl blocks in core and
+//# std can safely specialize on T: Sized vs. T: ?Sized without soundness issues.
+//# - Sizedness Never Depends on Lifetimes: Whether a type T has a compile-time known size (T: Sized)
+//# is determined completely by its type layout (u32, [u8; 4], structs) and never changes based on
+//# lifetime parameters ('a vs. 'static).
+//# - Enables T: ?Sized vs. T: Sized Specialization in core/std: Many generic types in core and alloc
+//# (like Box<T>, Rc<T>, Arc<T>, Cell<T>, or formatting/pointer traits) write a general blanket
+//# implementation for T: ?Sized and a faster or more ergonomic specialized implementation for
+//# T: Sized (for example, avoiding fat-pointer metadata handling when T: Sized).
+//# - Passes min_specialization Rules: Under #![feature(min_specialization)], a specialized impl is
+//# only allowed to add extra trait bounds if those traits are marked #[rustc_specialization_trait]
+//# (like Sized. Putting #[rustc_specialization_trait] on Sized in unlocks T: Sized specialization
+//# across the rest of core, alloc, and std.
+#[rustc_specialization_trait]
+//# Internal compiler attribute that forbids anyone (including core itself) from writing manual
+//# impl Trait for Type blocks for a trait—forcing all implementations to be synthesized automatically
+//# by rustc.
+#[rustc_deny_explicit_impl]
+//# Prevents Automatic Trait Implementation on dyn Trait: Normally in Rust, whenever a trait is
+//# object-safe, rustc automatically generates an internal implementation of MyTrait for dyn MyTrait
+//# so trait objects satisfy the trait themselves.
+//# This trait blocks dyn Sized / dyn PointeeSized / dyn Destruct even it 'seems' to object safe.
+#[rustc_do_not_implement_via_object]
+//# Internal compiler attribute that tells rustc's trait solver to treat cycles in trait proof trees
+//# as valid (true) rather than rejecting them as infinite recursion.
+//# In Rust, most traits are inductive—proving T: Trait cannot depend on T: Trait itself, or rustc
+//# stops with an overflow error. However, auto traits and built-in compiler marker traits (Sized,
+//# MetaSized, PointeeSized, Destruct, Send, Sync, Freeze, Unpin) are marked #[rustc_coinductive].
+#[rustc_coinductive]
+//# 160
 pub trait Sized: MetaSized {
     // Empty.
 }
@@ -150,7 +194,14 @@ pub trait Sized: MetaSized {
     label = "doesn't have a known size"
 )]
 #[fundamental]
-//# 178
+#[rustc_specialization_trait]
+#[rustc_deny_explicit_impl]
+#[rustc_do_not_implement_via_object]
+// `MetaSized` being coinductive, despite having supertraits, is okay for the same reasons as
+// `Sized` above.
+//# see above
+#[rustc_coinductive]
+//# 177
 pub trait MetaSized: PointeeSized {
     // Empty
 }
@@ -164,26 +215,59 @@ pub trait MetaSized: PointeeSized {
     label = "may or may not have a known size"
 )]
 #[fundamental]
-//# 193
+#[rustc_specialization_trait]
+#[rustc_deny_explicit_impl]
+#[rustc_do_not_implement_via_object]
+#[rustc_coinductive]
+//# 194
 pub trait PointeeSized {
     // Empty
 }
 
-//# 278
+//# 279
 /// Types whose values can be duplicated simply by copying bits.
 #[stable(feature = "rust1", since = "1.0.0")]
 #[lang = "copy"]
+// FIXME(matthewjasper) This allows copying a type that doesn't implement
+// `Copy` because of unsatisfied lifetime bounds (copying `A<'_>` when only
+// `A<'static>: Copy` and `A<'_>: Clone`).
+// We have this attribute here for now only because there are quite a few
+// existing specializations on `Copy` that already exist in the standard
+// library, and there's no way to safely have this behavior right now.
+//# Internal compiler attribute that allows an unsafe marker trait (most notably Copy)
+//# to be used in min_specialization impl blocks, even though users can manually write
+//# impl Copy for MyType.
+//#
+//# Why Copy Uses #[rustc_unsafe_specialization_marker] Instead of #[rustc_specialization_trait]
+//# - The Problem with Normal Traits in Specialization: In min_specialization,
+//# #[rustc_specialization_trait] normally requires that a trait cannot be implemented conditionally
+//# on lifetimes (e.g., impl<'a> MyTrait for MyStruct<'a> where 'a: 'static). Because Copy can be
+//# implemented manually by users (impl Copy for MyStruct), rustc's standard #[rustc_specialization_trait]
+//# check would normally reject Copy unless it had an explicit opt-in.
+//# - Why Copy Is Still Safe to Specialize On: In Rust, rustc enforces strict compiler rules on every
+//# impl Copy:
+//#     - A type can only implement Copy if all of its fields are Copy and it has no Drop implementation.
+//#     - It is illegal in Rust to write impl Copy for MyStruct<'static> (a lifetime-restricted Copy
+//#     implementation).
+//#     - Because Copy is an unsafe-to-violate contract enforced by the compiler, Copy can never depend
+//#     on erased lifetimes.
+//# - What #[rustc_unsafe_specialization_marker] Does:
+//#     - Tells rustc's min_specialization checker: "Trust that Copy has no lifetime-dependent impls,
+//#     so where T: Copy is permitted in specialized impl blocks."
+//#     - Enforces that the trait has no associated items (no methods, no associated types, no associated
+//#     constants—purely an empty marker trait).
+#[rustc_unsafe_specialization_marker]
 //# This gives rustc a stable internal name to find standard library items so it can
 //# generate helpful error messages, lints, and fix suggestions.
 //# It needs '#![feature(rustc_attrs)]'
 #[rustc_diagnostic_item = "Copy"]
-//# 457
+//# 468
 pub trait Copy: Clone {
     // Empty.
     //# It needs Clone
 }
 
-//# 893
+//# 900
 /// Used to determine whether a type contains
 /// any `UnsafeCell` internally, but not through an indirection.
 /// This affects, for example, whether a `static` of that type is

@@ -5,6 +5,10 @@
 //# 5
 #![stable(feature = "core_prelude", since = "1.4.0")]
 
+//# 7
+// No formatting: this file is nothing but re-exports, and their order is worth preserving.
+#![cfg_attr(rustfmt, rustfmt::skip)]
+
 //# 10
 // Re-exported core operators
 #[stable(feature = "core_prelude", since = "1.4.0")]
