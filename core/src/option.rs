@@ -168,3 +168,32 @@ impl<T> Option<T> {
     }
 //# 2028
 }
+
+//# 2182
+///////////////////////////////////////////////////////////////////////////
+// Trait implementations
+/////////////////////////////////////////////////////////////////////////////
+#[stable(feature = "rust1", since = "1.0.0")]
+#[rustc_const_unstable(feature = "const_clone", issue = "142757")]
+impl<T> const Clone for Option<T>
+where
+    // FIXME(const_hack): the T: [const] Destruct should be inferred from the Self: [const] Destruct in clone_from.
+    // See https://github.com/rust-lang/rust/issues/144207
+    T: [const] Clone + [const] Destruct,
+{
+    #[inline]
+    fn clone(&self) -> Self {
+        match self {
+            Some(x) => Some(x.clone()),
+            None => None,
+        }
+    }
+
+    #[inline]
+    fn clone_from(&mut self, source: &Self) {
+        match (self, source) {
+            (Some(to), Some(from)) => to.clone_from(from),
+            (to, from) => *to = from.clone(),
+        }
+    }
+}

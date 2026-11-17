@@ -267,6 +267,24 @@ pub trait Copy: Clone {
     //# It needs Clone
 }
 
+//# 472
+/// Derive macro generating an impl of the trait `Copy`.
+#[rustc_builtin_macro]
+#[stable(feature = "builtin_macro_prelude", since = "1.38.0")]
+//# internal compiler attribute that lets the code expanded by that macro call unstable core features inside
+//# user crates without forcing those user crates to enable #![feature(core_intrinsics, derive_clone_copy)].
+//#
+//# When a user writes #[derive(Clone, Copy)] on a struct or enum: rustc's built-in derive macro expands into
+//# a generated impl Clone for MyStruct block right inside the user's crate. That generated code uses unstable
+//# internal items gated behind core_intrinsics and derive_clone_copy to generate clean compile-time error
+//# messages when a field isn't Clone or Copy). Without this attribute Every user crate writing #[derive(Clone)]
+//# on stable Rust would fail to compile with error[E0658]: use of unstable library feature 'derive_clone_copy.
+#[allow_internal_unstable(core_intrinsics, derive_clone_copy)]
+//# 476
+pub macro Copy($item:item) {
+    /* compiler built-in */
+}
+
 //# 900
 /// Used to determine whether a type contains
 /// any `UnsafeCell` internally, but not through an indirection.

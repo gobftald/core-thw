@@ -41,6 +41,9 @@
 //# 135
 // Language features:
 // tidy-alphabetical-start
+#![feature(allow_internal_unstable)]    //# triggered first by
+                                //# #[allow_internal_unstable(core_intrinsics, derive_clone_copy)] at
+                                //# pub macro Copy($item:item) in marker module
 #![feature(auto_traits)]        //# triggered first by 'T: [const] Destruct' in pub const fn unwrap_or
                                 //# and fn clone_from in option module
 #![feature(const_destruct)]     //# triggered first by 'dropable' values, for self and default in
