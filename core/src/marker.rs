@@ -224,6 +224,30 @@ pub trait PointeeSized {
     // Empty
 }
 
+//# 243
+/// Required trait for constants used in pattern matches.
+///
+/// Constants are only allowed as patterns if (a) their type implements
+/// `PartialEq`, and (b) interpreting the value of the constant as a pattern
+/// is equivalent to calling `PartialEq`. This ensures that constants used as
+/// patterns cannot expose implementation details in an unexpected way or
+/// cause semver hazards.
+///
+/// This trait ensures point (b).
+/// Any type that derives `PartialEq` automatically implements this trait.
+///
+/// Implementing this trait (which is unstable) is a way for type authors to explicitly allow
+/// comparing const values of this type; that operation will recursively compare all fields
+/// (including private fields), even if that behavior differs from `PartialEq`. This can make it
+/// semver-breaking to add further private fields to a type.
+#[unstable(feature = "structural_match", issue = "31434")]
+#[diagnostic::on_unimplemented(message = "the type `{Self}` does not `#[derive(PartialEq)]`")]
+#[lang = "structural_peq"]
+//# 261
+pub trait StructuralPartialEq {
+    // Empty.
+}
+
 //# 279
 /// Types whose values can be duplicated simply by copying bits.
 #[stable(feature = "rust1", since = "1.0.0")]
@@ -284,6 +308,20 @@ pub trait Copy: Clone {
 pub macro Copy($item:item) {
     /* compiler built-in */
 }
+
+//# 690
+/// Zero-sized type used to mark things that "act like" they own a `T`.
+///
+/// Adding a `PhantomData<T>` field to your type tells the compiler that your
+/// type acts as though it stores a value of type `T`, even though it doesn't
+/// really. This information is used when computing certain safety properties.
+///
+/// For a more in-depth explanation of how to use `PhantomData<T>`, please see
+/// [the Nomicon](../../nomicon/phantom-data.html).
+#[lang = "phantom_data"]
+#[stable(feature = "rust1", since = "1.0.0")]
+//# 825
+pub struct PhantomData<T: PointeeSized>;
 
 //# 900
 /// Used to determine whether a type contains

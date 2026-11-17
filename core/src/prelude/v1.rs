@@ -22,6 +22,10 @@ pub use crate::marker::{Copy, Sized};
 #[doc(no_inline)]
 //# 32
 pub use crate::clone::Clone;
+#[stable(feature = "core_prelude", since = "1.4.0")]
+#[doc(no_inline)]
+//# 25
+pub use crate::cmp::{Eq, PartialEq};
 
 //# 45
 //# It tells rustdoc to render a pub use re-export as a clickable link in the "Re-exports"

@@ -34,6 +34,8 @@
 //
 //# 79
 // Lints:
+#![warn(missing_debug_implementations)] //# noticed at attributes #[allow(missing_debug_implementations)]
+                                // at pub struct AssertParamIsEq<T: Eq + PointeeSized> in cmp module
 #![allow(internal_features)]    //# the feature `lang_items` is internal to the compiler or standard library
                                 //# using it is strongly discouraged
                                 //# but we need in our learning implementation op core
@@ -52,6 +54,7 @@
                                 //# becasue of their const context
 #![feature(const_trait_impl)]   //# triggered first by 'T: [const] Destruct' in pub const fn unwrap_or in
                                 //# option module
+#![feature(coverage_attribute)] //# triggeed first at fn assert_receiver_is_total_eq(&self) in cmp module
 #![feature(decl_macro)]         //# triggered first in by #[derive(...)] at 'enum Option' in option module
 #![feature(derive_const)]       //# triggered first in by #[derive_cost(...)] at 'enum Option' in option module
 #![feature(fundamental)]        //# see comments at #[fundamental] in marker module
@@ -98,11 +101,16 @@ use prelude::rust_2024::*;
 #[macro_use]
 mod macros;
 
+//# 252
+#[macro_use]
+mod internal_macros;
+
 //# 287
 /* Core language traits */
 
 //# 290
 pub mod clone;
+pub mod cmp;
 //# 295
 pub mod marker;
 pub mod ops;

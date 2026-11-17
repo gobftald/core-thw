@@ -48,6 +48,17 @@ pub enum Option<T> {
     /// Some value of type `T`.
     #[lang = "Some"]
     #[stable(feature = "rust1", since = "1.0.0")]
+    //# I got error[E0412]: cannot find type `AssertParamIsEq` in module `$crate::cmp`
+    //# When #[derive(Eq)] expands on Option<T>, rustc generates a hidden helper struct
+    //# core::cmp::AssertParamIsEq<T> to enforce that every field type (T) implements Eq
+    //# — so you must define AssertParamIsEq inside core/src/cmp.rs.
+    //#
+    //# When someone derives Eq on e.g. Option<f32> (where f32 does not implement Eq),
+    //# #[derive(Eq)] emits struct _AssertEq where T: Eq using core::cmp::AssertParamIsEq<T>.
+    //#
+    //# This is the same Pattern as Copy and Clone: Just as #[derive(Copy)] and #[derive(Clone)]
+    //# expand to AssertParamIsCopy<T> and AssertParamIsClone<T>, #[derive(Eq)] expands to
+    //# core::cmp::AssertParamIsEq<T>.
     Some(#[stable(feature = "rust1", since = "1.0.0")] T),
 }
 
@@ -169,12 +180,15 @@ impl<T> Option<T> {
 //# 2028
 }
 
-//# 2182
+//# 2181
 ///////////////////////////////////////////////////////////////////////////
 // Trait implementations
 /////////////////////////////////////////////////////////////////////////////
+
+//# 2185
 #[stable(feature = "rust1", since = "1.0.0")]
 #[rustc_const_unstable(feature = "const_clone", issue = "142757")]
+//# 2187
 impl<T> const Clone for Option<T>
 where
     // FIXME(const_hack): the T: [const] Destruct should be inferred from the Self: [const] Destruct in clone_from.
@@ -194,6 +208,29 @@ where
         match (self, source) {
             (Some(to), Some(from)) => to.clone_from(from),
             (to, from) => *to = from.clone(),
+        }
+    }
+}
+
+//# 2342
+// Ideally, LLVM should be able to optimize our derive code to this.
+// Once https://github.com/llvm/llvm-project/issues/52622 is fixed, we can
+// go back to deriving `PartialEq`.
+#[stable(feature = "rust1", since = "1.0.0")]
+impl<T> crate::marker::StructuralPartialEq for Option<T> {}
+#[stable(feature = "rust1", since = "1.0.0")]
+#[rustc_const_unstable(feature = "const_cmp", issue = "143800")]
+//# 2349
+impl<T: [const] PartialEq> const PartialEq for Option<T> {
+    #[inline]
+    fn eq(&self, other: &Self) -> bool {
+        // Spelling out the cases explicitly optimizes better than
+        // `_ => false`
+        match (self, other) {
+            (Some(l), Some(r)) => *l == *r,
+            (Some(_), None) => false,
+            (None, Some(_)) => false,
+            (None, None) => true,
         }
     }
 }
