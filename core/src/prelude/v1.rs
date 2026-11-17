@@ -34,3 +34,14 @@ pub use crate::clone::Clone;
 #[doc(no_inline)]
 //# 47
 pub use crate::option::Option::{self, None, Some};
+
+//# 76
+// Do not `doc(no_inline)` so that they become doc items on their own
+// (no public module for them to be re-exported from).
+#[stable(feature = "builtin_macro_prelude", since = "1.38.0")]
+//# 79
+pub use crate::macros::builtin::derive;
+
+//# 83
+#[unstable(feature = "derive_const", issue = "118304")]
+pub use crate::macros::builtin::derive_const;

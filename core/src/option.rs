@@ -20,8 +20,8 @@ use crate::marker::Destruct;
 //# searching -> u32), #[doc(search_unbox)] allows the search index to match functions 
 //# that return Option<u32> or Result<u32, Error> as if u32 were unboxed.
 #[doc(search_unbox)]
-//#[derive(Copy, Debug, Hash)]
-//#[derive_const(Eq)]
+#[derive(Copy, Debug, Hash)]
+#[derive_const(Eq)]
 #[rustc_diagnostic_item = "Option"]
 #[lang = "Option"]
 #[stable(feature = "rust1", since = "1.0.0")]

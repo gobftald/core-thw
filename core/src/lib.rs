@@ -49,6 +49,8 @@
                                 //# becasue of their const context
 #![feature(const_trait_impl)]   //# triggered first by 'T: [const] Destruct' in pub const fn unwrap_or in
                                 //# option module
+#![feature(decl_macro)]         //# triggered first in by #[derive(...)] at 'enum Option' in option module
+#![feature(derive_const)]       //# triggered first in by #[derive_cost(...)] at 'enum Option' in option module
 #![feature(fundamental)]        //# see comments at #[fundamental] in marker module
 #![feature(lang_items)]         //# w/o -> error msg: 'lang items are subject to change'
                                 //# add `#![feature(lang_items)]` to the crate attributes to enable
@@ -80,6 +82,18 @@ pub mod prelude;
 #[allow(unused)]
 //# 219
 use prelude::rust_2024::*;
+
+//# 221
+//# Controls macro visibility—when placed on a mod declaration, it exposes all #[macro_export]
+//# or macro_rules! macros defined inside that module to all subsequent modules in the same crate,
+//# and when placed on extern crate, it imports that external crate's macros into the current crate's scope.
+//#
+//# Normally, macro_rules! definitions are scoped strictly to the module where they are written
+//# (and itschild modules).
+//# Putting #[macro_use] above module name here makes internal helper macros—available across all later mod
+//# declarations in core (option, result, slice, fmt, etc.) without needing explicit use imports.
+#[macro_use]
+mod macros;
 
 //# 287
 /* Core language traits */
