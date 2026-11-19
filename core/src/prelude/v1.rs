@@ -39,6 +39,14 @@ pub use crate::cmp::{Eq, PartialEq};
 //# 47
 pub use crate::option::Option::{self, None, Some};
 
+//# 52
+// Re-exported built-in macros
+//# 56
+#[stable(feature = "builtin_macro_prelude", since = "1.38.0")]
+#[doc(no_inline)]
+//# 58
+pub use crate::hash::macros::Hash;
+
 //# 76
 // Do not `doc(no_inline)` so that they become doc items on their own
 // (no public module for them to be re-exported from).

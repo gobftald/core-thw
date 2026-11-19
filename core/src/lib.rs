@@ -58,8 +58,11 @@
 #![feature(decl_macro)]         //# triggered first in by #[derive(...)] at 'enum Option' in option module
 #![feature(derive_const)]       //# triggered first in by #[derive_cost(...)] at 'enum Option' in option module
 #![feature(fundamental)]        //# see comments at #[fundamental] in marker module
+#![feature(intrinsics)]         //# triggered first by 'fn discriminant_value' in intrinsics module
 #![feature(lang_items)]         //# w/o -> error msg: 'lang items are subject to change'
                                 //# add `#![feature(lang_items)]` to the crate attributes to enable
+#![feature(negative_impls)]     //# triggered first by 'impl<T: PointeeSized> !Send for *const T {}' in
+                                //# marker module
 #![feature(no_core)]            //# the `#[no_core]` attribute is an experimental feature
                                 //# add `#![feature(no_core)]` to the crate attributes to enable
 #![feature(prelude_import)]     //# triggered first by 'use prelude::rust_2024::*;' in prelude module
@@ -105,6 +108,12 @@ mod macros;
 #[macro_use]
 mod internal_macros;
 
+//# 278
+/* Core modules for ownership management */
+
+//# 281
+pub mod intrinsics;
+
 //# 287
 /* Core language traits */
 
@@ -115,5 +124,8 @@ pub mod cmp;
 pub mod marker;
 pub mod ops;
 
-//# 35
+//# 315
 pub mod option;
+
+//# 331
+pub mod hash;

@@ -20,6 +20,13 @@ use crate::marker::Destruct;
 //# searching -> u32), #[doc(search_unbox)] allows the search index to match functions 
 //# that return Option<u32> or Result<u32, Error> as if u32 were unboxed.
 #[doc(search_unbox)]
+//# Hash derive macro needs discriminant_value, a compiler intrinsic that inspects the
+//# physical memory layout of any enum at runtime and returns its logical variant tag as
+//# a standard integer.
+//#
+//# Because Rust optimizes enum layouts aggressively to save memory, you cannot just read
+//# the first byte of an enum to find out which variant it holds. discriminant_value bridges
+//# the gap between how an enum is physically packed in RAM and its logical variant index.
 #[derive(Copy, Debug, Hash)]
 #[derive_const(Eq)]
 #[rustc_diagnostic_item = "Option"]

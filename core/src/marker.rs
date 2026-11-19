@@ -7,6 +7,9 @@
 //# 7
 #![stable(feature = "rust1", since = "1.0.0")]
 
+//# 19
+use crate::hash::Hash;
+
 //# Why Sized, MetaSized and PointeeSized are needed:
 //#
 //# even the empty 'pub extern "C" fn _start() -> !' in core_test/main gives error:
@@ -24,58 +27,58 @@
 //# at runtime, rustc cannot answer the query "is ! Sized?" until the #[lang = "sized"] trait (along
 //# with its supertraits MetaSized and PointeeSized) has been defined and loaded into the crate.
 
-// In modern Rust he compiler's type system organizes size guarantees into a three-tier trait hierarchy:
-// PointeeSized, MetaSized, and Sized.
-//
-// 1. The Trait Hierarchy
-// Each trait adds a stricter guarantee about what the compiler knows at compile time:
-// PointeeSized         (Broadest: any valid pointee, even extern types with unknown metadata)
-// ^^^^supertrait
-// MetaSized            (Size & alignment can be computed at runtime from pointer metadata)
-// ^^^^supertrait
-// Sized                (Strictest: exact size & alignment are known statically at compile time)
-//
-// - PointeeSized (#[lang = "pointee_sized"]): The root bound for any type that can sit behind
-// a raw pointer (*const T) or reference (&T). It includes standard types, slices ([T]), trait
-// objects (dyn Trait), and extern type declarations whose size cannot even be determined at runtime.
-// - MetaSized (#[lang = "meta_sized"]): A subtrait of PointeeSized for types whose size and alignment
-// can be calculated from pointer metadata (such as the length of [T] or the vtable of dyn Trait).
-// Every Rust type except extern type implements MetaSized.
-// - Sized (#[lang = "sized"]): A subtrait of MetaSized for types whose exact byte size and alignment
-// are fixed constants at compile time (primitives, structs with sized fields, enums, pointers).
-//
-// 2. Why They Are Necessary in #![no_core]
-// Even if your own code only uses fixed-size integers and enums, rustc requires all three lang items
-// for basic type-checking and implicit bounds:
-// - Implicit Generic Bounds: Whenever you write <T> (like pub enum Option<T>), rustc silently desugars
-// it to <T: Sized>. Without the Sized lang item, no generic type or function can be compiled.
-// - Implicit Trait Bounds (?Sized): Whenever you write trait Foo {} or T: ?Sized, rustc needs MetaSized
-// and PointeeSized as the default upper bounds on Self and type parameters so pointers (*const T, &T)
-// remain legal for unsized types.
-// - Compiler-Synthesized Implementations: Unlike normal traits, Sized, MetaSized, and PointeeSized
-// cannot be manually implemented with impl Sized for u32 {}. Marking them with #[lang = "..."] instructs
-// rustc to automatically synthesize implementations for every qualifying type based on its layout.
-//
-// ?Sized means "may or may not be Sized"—it opts a type parameter out of Rust's automatic Sized
-// requirement. Why it exists?
-//
-// In Rust, every generic type parameter has an implicit Sized bound by default:
-// - Writing fn foo<T>(x: &T) actually means fn foo<T: Sized>(x: &T).
-// - Because of that implicit bound, foo cannot accept dynamically sized types (DSTs) like string slices
-// (str), slices ([u8]), or trait objects (dyn Trait).
-//
-// Key Rules for ?Sized
-// - Must be behind a pointer or reference: Because the compiler does not know the stack size of an
-// unsized type at compile time, a T: ?Sized parameter cannot be passed directly by value
-// (fn foo<T: ?Sized>(x: T) is illegal). It must sit behind indirection like &T, &mut T, *const T,
-// or Box<T>.
-// - Only works with Sized: Rust does not allow ? on arbitrary traits (there is no ?Clone or ?Copy).
-// The ? syntax is a special language rule exclusively for relaxing default bounds like Sized.
-// - Connection to MetaSized / PointeeSized: Under the hood in modern rustc, writing T: ?Sized relaxes
-// the implicit T: Sized bound down to T: MetaSized (so pointers like &T still know how to compute T's
-// size and alignment at runtime).
-
 //# 109
+//# In modern Rust he compiler's type system organizes size guarantees into a three-tier trait hierarchy:
+//# PointeeSized, MetaSized, and Sized.
+//#
+//# 1. The Trait Hierarchy
+//# Each trait adds a stricter guarantee about what the compiler knows at compile time:
+//# PointeeSized         (Broadest: any valid pointee, even extern types with unknown metadata)
+//# ^^^^supertrait
+//# MetaSized            (Size & alignment can be computed at runtime from pointer metadata)
+//# ^^^^supertrait
+//# Sized                (Strictest: exact size & alignment are known statically at compile time)
+//#
+//# - PointeeSized (#[lang = "pointee_sized"]): The root bound for any type that can sit behind
+//# a raw pointer (*const T) or reference (&T). It includes standard types, slices ([T]), trait
+//# objects (dyn Trait), and extern type declarations whose size cannot even be determined at runtime.
+//# - MetaSized (#[lang = "meta_sized"]): A subtrait of PointeeSized for types whose size and alignment
+//# can be calculated from pointer metadata (such as the length of [T] or the vtable of dyn Trait).
+//# Every Rust type except extern type implements MetaSized.
+//# - Sized (#[lang = "sized"]): A subtrait of MetaSized for types whose exact byte size and alignment
+//# are fixed constants at compile time (primitives, structs with sized fields, enums, pointers).
+//#
+//# 2. Why They Are Necessary in #![no_core]
+//# Even if your own code only uses fixed-size integers and enums, rustc requires all three lang items
+//# for basic type-checking and implicit bounds:
+//# - Implicit Generic Bounds: Whenever you write <T> (like pub enum Option<T>), rustc silently desugars
+//# it to <T: Sized>. Without the Sized lang item, no generic type or function can be compiled.
+//# - Implicit Trait Bounds (?Sized): Whenever you write trait Foo {} or T: ?Sized, rustc needs MetaSized
+//# and PointeeSized as the default upper bounds on Self and type parameters so pointers (*const T, &T)
+//# remain legal for unsized types.
+//# - Compiler-Synthesized Implementations: Unlike normal traits, Sized, MetaSized, and PointeeSized
+//# cannot be manually implemented with impl Sized for u32 {}. Marking them with #[lang = "..."] instructs
+//# rustc to automatically synthesize implementations for every qualifying type based on its layout.
+//#
+//# ?Sized means "may or may not be Sized"—it opts a type parameter out of Rust's automatic Sized
+//# requirement. Why it exists?
+//#
+//# In Rust, every generic type parameter has an implicit Sized bound by default:
+//# - Writing fn foo<T>(x: &T) actually means fn foo<T: Sized>(x: &T).
+//# - Because of that implicit bound, foo cannot accept dynamically sized types (DSTs) like string slices
+//# (str), slices ([u8]), or trait objects (dyn Trait).
+//#
+//# Key Rules for ?Sized
+//# - Must be behind a pointer or reference: Because the compiler does not know the stack size of an
+//# unsized type at compile time, a T: ?Sized parameter cannot be passed directly by value
+//# (fn foo<T: ?Sized>(x: T) is illegal). It must sit behind indirection like &T, &mut T, *const T,
+//# or Box<T>.
+//# - Only works with Sized: Rust does not allow ? on arbitrary traits (there is no ?Clone or ?Copy).
+//# The ? syntax is a special language rule exclusively for relaxing default bounds like Sized.
+//# - Connection to MetaSized / PointeeSized: Under the hood in modern rustc, writing T: ?Sized relaxes
+//# the implicit T: Sized bound down to T: MetaSized (so pointers like &T still know how to compute T's
+//# size and alignment at runtime).
+//#
 /// Types with a constant size known at compile time.
 ///
 /// All type parameters have an implicit bound of `Sized`. The special syntax
@@ -322,6 +325,30 @@ pub macro Copy($item:item) {
 #[stable(feature = "rust1", since = "1.0.0")]
 //# 825
 pub struct PhantomData<T: PointeeSized>;
+
+//# 878
+/// Compiler-internal trait used to indicate the type of enum discriminants.
+///
+/// This trait is automatically implemented for every type and does not add any
+/// guarantees to [`mem::Discriminant`]. It is **undefined behavior** to transmute
+/// between `DiscriminantKind::Discriminant` and `mem::Discriminant`.
+///
+/// [`mem::Discriminant`]: crate::mem::Discriminant
+#[unstable(
+    feature = "discriminant_kind",
+    issue = "none",
+    reason = "this trait is unlikely to ever be stabilized, use `mem::discriminant` instead"
+)]
+#[lang = "discriminant_kind"]
+#[rustc_deny_explicit_impl]
+#[rustc_do_not_implement_via_object]
+//# 893
+pub trait DiscriminantKind {
+    /// The type of the discriminant, which must satisfy the trait
+    /// bounds required by `mem::Discriminant`.
+    #[lang = "discriminant_type"]
+    type Discriminant: Clone + Copy + Debug + Eq + PartialEq + Hash + Send + Sync + Unpin;
+}
 
 //# 900
 /// Used to determine whether a type contains
