@@ -27,7 +27,7 @@ use crate::marker::Destruct;
 //# Because Rust optimizes enum layouts aggressively to save memory, you cannot just read
 //# the first byte of an enum to find out which variant it holds. discriminant_value bridges
 //# the gap between how an enum is physically packed in RAM and its logical variant index.
-#[derive(Copy, Debug, Hash)]
+#[derive(Copy,/* Debug,*/ Hash)]
 #[derive_const(Eq)]
 #[rustc_diagnostic_item = "Option"]
 #[lang = "Option"]
