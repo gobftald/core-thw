@@ -27,6 +27,12 @@ use crate::marker::Destruct;
 //# Because Rust optimizes enum layouts aggressively to save memory, you cannot just read
 //# the first byte of an enum to find out which variant it holds. discriminant_value bridges
 //# the gap between how an enum is physically packed in RAM and its logical variant index.
+//#
+//# When an enum like Option<T> does not specify a #[repr(...)] attribute, rustc sets its
+//# DiscriminantKind::Discriminant associated type to isize by default.
+//# So #[derive(Hash)] injects let discr = core::intrinsics::discriminant_value(self) — which
+//# evaluates to an isize — and immediately calls Hash::hash(&discr, state). Without
+//# impl Hash for isize, rustc doesn't know how to feed that enum tag into the Hasher.
 #[derive(Copy,/* Debug,*/ Hash)]
 #[derive_const(Eq)]
 #[rustc_diagnostic_item = "Option"]
