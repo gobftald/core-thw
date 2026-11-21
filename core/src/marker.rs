@@ -10,6 +10,59 @@
 //# 19
 use crate::hash::Hash;
 
+//# 22
+// NOTE: for consistent error messages between `core` and `minicore`, all `diagnostic` attributes
+// should be replicated exactly in `minicore` (if `minicore` defines the item).
+
+/// Implements a given marker trait for multiple types at the same time.
+///
+/// The basic syntax looks like this:
+/// ```ignore private macro
+/// marker_impls! { MarkerTrait for u8, i8 }
+/// ```
+/// You can also implement `unsafe` traits
+/// ```ignore private macro
+/// marker_impls! { unsafe MarkerTrait for u8, i8 }
+/// ```
+/// Add attributes to all impls:
+/// ```ignore private macro
+/// marker_impls! {
+///     #[allow(lint)]
+///     #[unstable(feature = "marker_trait", issue = "none")]
+///     MarkerTrait for u8, i8
+/// }
+/// ```
+/// And use generics:
+/// ```ignore private macro
+/// marker_impls! {
+///     MarkerTrait for
+///         u8, i8,
+///         {T: ?Sized} *const T,
+///         {T: ?Sized} *mut T,
+///         {T: MarkerTrait} PhantomData<T>,
+///         u32,
+/// }
+/// ```
+#[unstable(feature = "internal_impls_macro", issue = "none")]
+// Allow implementations of `UnsizedConstParamTy` even though std cannot use that feature.
+//# see explanation there, when it will be implemented
+#[allow_internal_unstable(unsized_const_params)]
+//# the previous annotation needs #![feature(internal_impls_macro)]
+//# 57
+macro marker_impls {
+    ( $(#[$($meta:tt)*])* $Trait:ident for $({$($bounds:tt)*})? $T:ty $(, $($rest:tt)*)? ) => {
+        $(#[$($meta)*])* impl< $($($bounds)*)? > $Trait for $T {}
+        marker_impls! { $(#[$($meta)*])* $Trait for $($($rest)*)? }
+    },
+    ( $(#[$($meta:tt)*])* $Trait:ident for ) => {},
+
+    ( $(#[$($meta:tt)*])* unsafe $Trait:ident for $({$($bounds:tt)*})? $T:ty $(, $($rest:tt)*)? ) => {
+        $(#[$($meta)*])* unsafe impl< $($($bounds)*)? > $Trait for $T {}
+        marker_impls! { $(#[$($meta)*])* unsafe $Trait for $($($rest)*)? }
+    },
+    ( $(#[$($meta:tt)*])* unsafe $Trait:ident for ) => {},
+}
+
 //# 71
 /// Types that can be transferred across thread boundaries.
 ///
@@ -413,6 +466,40 @@ pub trait Copy: Clone {
 pub macro Copy($item:item) {
     /* compiler built-in */
 }
+
+//# 480
+// Implementations of `Copy` for primitive types.
+//
+// Implementations that cannot be described in Rust
+// are implemented in `traits::SelectionContext::copy_clone_conditions()`
+// in `rustc_trait_selection`.
+//# 485
+marker_impls! {
+    #[stable(feature = "rust1", since = "1.0.0")]
+    Copy for
+        usize, u8, u16, u32, u64, u128,
+        isize, i8, i16, i32, i64, i128,
+        //# f16 and f128 are unstable, so we need #![feature(f16)] and #![feature(f128)]
+        f16, f32, f64, f128,
+        bool, char,
+        {T: PointeeSized} *const T,
+        {T: PointeeSized} *mut T,
+
+}
+
+//# (the never type) exists so generic types containing ! — such as Result<T, !>
+//# or Option<!>—can implement Clone and Copy.
+//#
+//# 497
+#[unstable(feature = "never_type", issue = "35121")]
+//# 498
+impl Copy for ! {}
+
+//# 500
+/// Shared references can be copied, but mutable references *cannot*!
+#[stable(feature = "rust1", since = "1.0.0")]
+//# 501
+impl<T: PointeeSized> Copy for &T {}
 
 //# 525
 /// Types for which it is safe to share references between threads.

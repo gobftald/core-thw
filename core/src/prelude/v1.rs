@@ -16,6 +16,12 @@
 //# 13
 pub use crate::marker::{Copy, Sized};
 
+//# 21
+// Re-exported functions
+//# 25
+#[stable(feature = "size_of_prelude", since = "1.80.0")]
+#[doc(no_inline)]
+pub use crate::mem::size_of;
 //# 29
 // Re-exported types and traits
 #[stable(feature = "core_prelude", since = "1.4.0")]
@@ -24,7 +30,7 @@ pub use crate::marker::{Copy, Sized};
 pub use crate::clone::Clone;
 #[stable(feature = "core_prelude", since = "1.4.0")]
 #[doc(no_inline)]
-//# 25
+//# 35
 pub use crate::cmp::{Eq, PartialEq};
 
 //# 45
@@ -46,6 +52,13 @@ pub use crate::option::Option::{self, None, Some};
 #[doc(no_inline)]
 //# 58
 pub use crate::hash::macros::Hash;
+
+//# 60
+#[stable(feature = "builtin_macro_prelude", since = "1.38.0")]
+#[doc(no_inline)]
+pub use crate::{
+    concat, stringify,
+};
 
 //# 76
 // Do not `doc(no_inline)` so that they become doc items on their own

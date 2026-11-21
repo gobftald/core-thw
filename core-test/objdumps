@@ -1,0 +1,341 @@
+/Users/piv/.rustup/toolchains/nightly-2025-09-14-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/llvm-objdump -xD target/riscv32imc-unknown-none-elf/release/core-test|less
+>
+target/riscv32imc-unknown-none-elf/release/core-test:   file format elf32-littleriscv
+architecture: riscv32
+start address: 0x000110d4
+
+Program Header:
+    PHDR off    0x00000034 vaddr 0x00010034 paddr 0x00010034 align 2**2
+         filesz 0x000000a0 memsz 0x000000a0 flags r--
+    LOAD off    0x00000000 vaddr 0x00010000 paddr 0x00010000 align 2**12
+         filesz 0x000000d4 memsz 0x000000d4 flags r--
+    LOAD off    0x000000d4 vaddr 0x000110d4 paddr 0x000110d4 align 2**12
+         filesz 0x00000002 memsz 0x00000002 flags r-x
+   STACK off    0x00000000 vaddr 0x00000000 paddr 0x00000000 align 2**64
+         filesz 0x00000000 memsz 0x00000000 flags rw-
+ UNKNOWN off    0x00000177 vaddr 0x00000000 paddr 0x00000000 align 2**0
+         filesz 0x00000036 memsz 0x00000036 flags r--
+
+Dynamic Section:
+
+Sections:
+Idx Name              Size     VMA      Type
+  0                   00000000 00000000 
+  1 .text             00000002 000110d4 TEXT
+  2 .comment          000000a1 00000000 
+  3 .riscv.attributes 00000036 00000000 
+  4 .symtab           00000060 00000000 
+  5 .shstrtab         0000003c 00000000 
+  6 .strtab           00000032 00000000 
+
+SYMBOL TABLE:
+00000000 l    df *ABS*  00000000 core_test.161ad7dcf7a7edec-cgu.0
+000110d4 l       .text  00000000 $x
+00000034 l       .comment       00000000 $d
+00000000 l       *ABS*  00000000 $d
+000110d4 g     F .text  00000002 _start
+
+Disassembly of section .text:
+
+000110d4 <_start>:
+   110d4: a001          j       0x110d4 <_start>
+
+
+/Users/piv/.rustup/toolchains/nightly-2025-09-14-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/llvm-objdump -s target/riscv32imc-unknown-none-elf/release/core-test|less
+>
+target/riscv32imc-unknown-none-elf/release/core-test:   file format elf32-littleriscv
+Contents of section .text:
+ 110d4 01a0                                 ..
+Contents of section .comment:
+ 0000 72757374 63207665 7273696f 6e20312e  rustc version 1.
+ 0010 39312e30 2d6e6967 68746c79 20283032  91.0-nightly (02
+ 0020 63376231 61376120 32303235 2d30392d  c7b1a7a 2025-09-
+ 0030 31332900 004c696e 6b65723a 204c4c44  13)..Linker: LLD
+ 0040 2032312e 312e3120 28687474 70733a2f   21.1.1 (https:/
+ 0050 2f676974 6875622e 636f6d2f 72757374  /github.com/rust
+ 0060 2d6c616e 672f6c6c 766d2d70 726f6a65  -lang/llvm-proje
+ 0070 63742e67 69742033 33333739 33363936  ct.git 333793696
+ 0080 62306130 38303032 61636163 36616639  b0a08002acac6af9
+ 0090 38336164 63376135 32333366 63353629  83adc7a5233fc56)
+ 00a0 00                                   .
+Contents of section .riscv.attributes:
+ 0000 41350000 00726973 63760001 2b000000  A5...riscv..+...
+ 0010 04100572 76333269 3270315f 6d327030  ...rv32i2p1_m2p0
+ 0020 5f633270 305f7a6d 6d756c31 70305f7a  _c2p0_zmmul1p0_z
+ 0030 63613170 3000                        ca1p0.
+Contents of section .symtab:
+ 0000 00000000 00000000 00000000 00000000  ................
+ 0010 01000000 00000000 00000000 0400f1ff  ................
+ 0020 22000000 d4100100 00000000 00000100  "...............
+ 0030 25000000 34000000 00000000 00000200  %...4...........
+ 0040 28000000 00000000 00000000 0000f1ff  (...............
+ 0050 2b000000 d4100100 02000000 12000100  +...............
+Contents of section .shstrtab:
+ 0000 002e7465 7874002e 636f6d6d 656e7400  ..text..comment.
+ 0010 2e726973 63762e61 74747269 62757465  .riscv.attribute
+ 0020 73002e73 796d7461 62002e73 68737472  s..symtab..shstr
+ 0030 74616200 2e737472 74616200           tab..strtab.
+Contents of section .strtab:
+ 0000 00636f72 655f7465 73742e31 36316164  .core_test.161ad
+ 0010 37646366 37613765 6465632d 6367752e  7dcf7a7edec-cgu.
+ 0020 30002478 00246400 2464005f 73746172  0.$x.$d.$d._star
+ 0030 7400                                 t.
+
+
+libcore.rlib
+├── lib.rmeta        ──▶ Read ONLY by `rustc` during compilation (type-checking & inlining)
+└── core-*.rcgu.o    ──▶ Passed to the linker (`rust-lld`) to build `.text` / `.rodata` in `core-test`
+
+//# to see core-*.rcgu.o
+/Users/piv/.rustup/toolchains/nightly-2025-09-14-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/llvm-objdump -d -C target/riscv32imc-unknown-none-elf/release/deps/libcore-3ed1cedb5706d0d5.rlib
+
+target/riscv32imc-unknown-none-elf/release/deps/libcore-3ed1cedb5706d0d5.rlib(lib.rmeta):	file format elf32-littleriscv
+
+target/riscv32imc-unknown-none-elf/release/deps/libcore-3ed1cedb5706d0d5.rlib(core-3ed1cedb5706d0d5.core.1f9515db1f7d8527-cgu.0.rcgu.o):	file format elf32-littleriscv
+//# so core-*.rcgu.o is empty
+
+//# So only lib.rmeta contains information when this version of core build. It stores Rust trait definitions,
+//# generic templates, and MIR — not compiled machine code.
+//# Generic functions defer compilation: Generic implementations like Clone for *const T or &T cannot be
+//# compiled into Xtensa instructions until a concrete type T is supplied by the downstream binary (core-test).
+//# #[inline] and const functions: Small primitive methods (such as u32::clone) are marked for inlining or
+//# const evaluation. In --release builds, LLVM skips emitting standalone out-of-line functions in the .rlib
+//# and instead compiles them directly into the caller inside core-test.
+rustc -Z ls="all" target/riscv32imc-unknown-none-elf/release/deps/libcore-3ed1cedb5706d0d5.rlib
+>
+Crate info:
+name core-3ed1cedb5706d0d5
+hash e3fc22c15f4fe8acaea50831cddcd493 stable_crate_id StableCrateId(2275749217575994663)
+proc_macro false
+triple riscv32imc-unknown-none-elf
+edition 2024
+symbol_mangling_version Legacy
+required_panic_strategy Some(Abort) panic_in_drop_strategy Unwind
+has_global_allocator false has_alloc_error_handler false has_panic_handler false has_default_lib_allocator false
+compiler_builtins false needs_allocator false needs_panic_runtime false no_builtins false panic_runtime false profiler_runtime false
+=External Dependencies=
+
+=Lang items=
+sized = crate::marker::Sized
+meta_sized = crate::marker::MetaSized
+pointee_sized = crate::marker::PointeeSized
+unsize = crate::marker::Unsize
+structural_peq = crate::marker::StructuralPartialEq
+copy = crate::marker::Copy
+clone = crate::clone::Clone
+clone_fn = crate::clone::Clone::clone
+sync = crate::marker::Sync
+discriminant_kind = crate::marker::DiscriminantKind
+discriminant_type = crate::marker::DiscriminantKind::Discriminant
+freeze = crate::marker::Freeze
+destruct = crate::marker::Destruct
+coerce_unsized = crate::ops::unsize::CoerceUnsized
+not = crate::ops::bit::Not
+legacy_receiver = crate::ops::deref::LegacyReceiver
+unpin = crate::marker::Unpin
+eq = crate::cmp::PartialEq
+phantom_data = crate::marker::PhantomData
+Option = crate::option::Option
+Some = crate::option::Option::Some
+None = crate::option::Option::None
+eh_personality = <missing>
+
+=Lib features=
+builtin_macro_prelude since 1.38.0
+coerce_unsized
+const_clone
+const_cmp
+const_destruct
+const_int_conversion since 1.44.0
+const_math since 1.32.0
+const_mem_size_of since 1.24.0
+const_ops
+const_option_ops
+const_transmute since 1.56.0
+core since 1.6.0
+core_intrinsics
+core_prelude since 1.4.0
+derive_const
+derive_eq
+discriminant_kind
+freeze
+hasher_prefixfree_extras
+hasher_write since 1.3.0
+i128 since 1.26.0
+indirect_hasher_impl since 1.22.0
+int_to_from_bytes since 1.32.0
+internal_impls_macro
+legacy_receiver_trait
+never_type
+pin since 1.33.0
+prelude_2024 since 1.85.0
+rust1 since 1.0.0
+size_of_prelude since 1.80.0
+sized_hierarchy
+str_as_bytes since 1.39.0
+structural_match
+unsize
+
+=Items=
+Public Mod crate {
+    Public Mod prelude {
+        Public Mod v1 {
+        }
+        Public Mod rust_2024 {
+        }
+    }
+    Restricted("crate") Mod macros {
+        Restricted("crate") Mod builtin {
+            Public Macro(MacroKinds(2)) derive {}
+            Public Macro(MacroKinds(2)) derive_const {}
+        }
+    }
+    Restricted("crate") Mod internal_macros {
+    }
+    Public Mod num {
+        Restricted("crate::num") Mod int_macros {
+        }
+        Restricted("crate::num") Mod uint_macros {
+        }
+    }
+    Public Mod intrinsics {
+        Public Fn transmute {}
+        Public Fn bswap {}
+        Public Fn discriminant_value {}
+        Public Fn size_of {}
+    }
+    Public Mod mem {
+        Public Fn size_of {}
+    }
+    Public Mod clone {
+        Public Trait Clone {
+            //# AssocFn stands for "Associated Function"—it is rustc's internal metadata representation
+            //# (rustc_hir::def::DefKind::AssocFn) for any function or method declared inside a trait or
+            //# impl block.
+            //#
+            //# In Rust's compiler internals (rustc_hir::def::DefKind), functions are categorized into two
+            //# distinct kinds:
+            //# - Fn: Free-standing functions declared at module level (e.g., pub fn foo()).
+            //# - AssocFn: Functions associated with a type or trait inside an impl or trait block (both
+            //# methods taking self/&self/&mut self, and static functions without self).
+            //#
+            //# fn clone(&self) -> Self and fn clone_from(&mut self, source: &Self) are trait methods, so
+            //# lib.rmeta records them as Public AssocFn clone and Public AssocFn clone_from.
+            //#
+            //# Option::unwrap_or did not appear under Public Enum Option yet: rustc -Z ls="items" lists
+            //# module/trait definitions and inherent impl blocks separately (or unwrap_or wasn't
+            //# saved/rebuilt yet).
+            Public AssocFn clone {}
+            Public AssocFn clone_from {}
+        }
+        Restricted("crate::clone") Mod impls {
+        }
+    }
+    Public Mod cmp {
+        Public Trait PartialEq {
+            Public AssocFn eq {}
+            Public AssocFn ne {}
+        }
+        Public Macro(MacroKinds(4)) PartialEq {}
+        Public Trait Eq {
+            Public AssocFn assert_receiver_is_total_eq {}
+        }
+        Public Macro(MacroKinds(4)) Eq {}
+        Public Struct AssertParamIsEq {}
+    }
+    Public Mod marker {
+        Restricted("crate::marker") Macro(MacroKinds(1)) marker_impls {}
+        Public Trait Unsize {
+        }
+        Public Trait Copy {
+        }
+        Public Macro(MacroKinds(4)) Copy {}
+        Public Trait Sync {
+        }
+        Public Struct PhantomData {}
+        Public Ctor(Struct, Const) ??? {}
+        Public Trait DiscriminantKind {
+            Public AssocTy Discriminant {}
+        }
+        Public Trait Freeze {
+        }
+        Public Trait Destruct {
+        }
+        Public Trait Sized {
+        }
+        Public Trait PointeeSized {
+        }
+        Public Trait Send {
+        }
+        Public Trait MetaSized {
+        }
+        Public Trait StructuralPartialEq {
+        }
+        Public Trait Unpin {
+        }
+    }
+    Public Mod ops {
+        Restricted("crate::ops") Mod bit {
+            Public Trait Not {
+                Public AssocTy Output {}
+                Public AssocFn not {}
+            }
+        }
+        Restricted("crate::ops") Mod deref {
+            Public Trait LegacyReceiver {
+            }
+        }
+        Restricted("crate::ops") Mod unsize {
+            Public Trait CoerceUnsized {
+            }
+        }
+    }
+    Public Mod option {
+        Public Enum Option {
+            Public Variant None {}
+            //# Public Ctor(Variant, Const) ??? (None): Unit variant constructor—evaluates directly
+            //# as a constant value (None).
+            Public Ctor(Variant, Const) ??? {}
+            //# Public Ctor(Variant, Fn) ??? (Some): Tuple variant constructor—behaves like a
+            //# constructor function fn(T) -> Option<T> (Some(val)).
+            Public Variant Some {}
+            Public Ctor(Variant, Fn) ??? {}
+        }
+    }
+    Public Mod hash {
+        Public Trait Hash {
+            Public AssocFn hash {}
+        }
+        Restricted("crate") Mod macros {
+            Public Macro(MacroKinds(4)) Hash {}
+        }
+        Public Trait Hasher {
+            Public AssocFn finish {}
+            Public AssocFn write {}
+            Public AssocFn write_u8 {}
+            Public AssocFn write_u16 {}
+            Public AssocFn write_u32 {}
+            Public AssocFn write_u64 {}
+            Public AssocFn write_u128 {}
+            Public AssocFn write_usize {}
+            Public AssocFn write_i8 {}
+            Public AssocFn write_i16 {}
+            Public AssocFn write_i32 {}
+            Public AssocFn write_i64 {}
+            Public AssocFn write_i128 {}
+            Public AssocFn write_isize {}
+            Public AssocFn write_length_prefix {}
+            Public AssocFn write_str {}
+        }
+        Restricted("crate::hash") Mod impls {
+        }
+    }
+    Public Mod str {
+    }
+}
+
+qemu-system-riscv32 -machine virt -cpu rv32,c=true,m=true -nographic -bios none -kernel target/riscv32imc-unknown-none-elf/release/core-test
+
+qemu-system-riscv32 -machine virt -cpu rv32,c=true,m=true -nographic -bios none -S -s -kernel target/riscv32imc-unknown-none-elf/release/core-test
+riscv-none-elf-gdb -ex "target remote :1234" target/riscv32imc-unknown-none-elf/release/core-test
+

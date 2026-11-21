@@ -31,6 +31,9 @@
 //# 75
 #![no_core]                     //# w/o: e.g. found duplicate lang item `sized`
                                 //# the lang item is first defined in crate `core` (which `std` depends on)
+//# 76
+#![rustc_coherence_is_core]     //# triggered first by the first inherent (trait) implementation which was
+                                //# 'impl u8'
 //
 //# 79
 // Lints:
@@ -39,6 +42,14 @@
 #![allow(internal_features)]    //# the feature `lang_items` is internal to the compiler or standard library
                                 //# using it is strongly discouraged
                                 //# but we need in our learning implementation op core
+//
+//# 96
+// Library features:
+// tidy-alphabetical-start
+#![feature(core_intrinsics)]        //# triggered first by 'pub const fn size_of<T>()' in intrinsic modul
+#![feature(internal_impls_macro)]   //# triggered first by #[allow_internal_unstable(unsized_const_params)]
+                                    //# at 'macro marker_impls'
+
 //
 //# 135
 // Language features:
@@ -57,12 +68,15 @@
 #![feature(coverage_attribute)] //# triggeed first at fn assert_receiver_is_total_eq(&self) in cmp module
 #![feature(decl_macro)]         //# triggered first in by #[derive(...)] at 'enum Option' in option module
 #![feature(derive_const)]       //# triggered first in by #[derive_cost(...)] at 'enum Option' in option module
+#![feature(f16)]
+#![feature(f128)]               //# triggered first by 'marker_impls! { Copy for f16 and f128 } 
 #![feature(fundamental)]        //# see comments at #[fundamental] in marker module
 #![feature(intrinsics)]         //# triggered first by 'fn discriminant_value' in intrinsics module
 #![feature(lang_items)]         //# w/o -> error msg: 'lang items are subject to change'
                                 //# add `#![feature(lang_items)]` to the crate attributes to enable
 #![feature(negative_impls)]     //# triggered first by 'impl<T: PointeeSized> !Send for *const T {}' in
                                 //# marker module
+#![feature(never_type)]         //# triggered first by 'impl Clone for !' in clone module
 #![feature(no_core)]            //# the `#[no_core]` attribute is an experimental feature
                                 //# add `#![feature(no_core)]` to the crate attributes to enable
 #![feature(prelude_import)]     //# triggered first by 'use prelude::rust_2024::*;' in prelude module
@@ -108,11 +122,16 @@ mod macros;
 #[macro_use]
 mod internal_macros;
 
+//# 275
+#[macro_use]
+pub mod num;
+
 //# 278
 /* Core modules for ownership management */
 
 //# 281
 pub mod intrinsics;
+pub mod mem;
 
 //# 287
 /* Core language traits */
@@ -129,3 +148,5 @@ pub mod option;
 
 //# 331
 pub mod hash;
+//# 333
+pub mod str;

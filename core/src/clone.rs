@@ -130,3 +130,94 @@ pub const trait Clone: Sized {
 
     //# These two methods triggered first 'requires `legacy_receiver lang_item' error
 }
+
+//# 566
+/// Implementations of `Clone` for primitive types.
+///
+/// Implementations that cannot be described in Rust
+/// are implemented in `traits::SelectionContext::copy_clone_conditions()`
+/// in `rustc_trait_selection`.
+//# 571
+mod impls {
+    use crate::marker::PointeeSized;
+
+    //# 574
+    macro_rules! impl_clone {
+        ($($t:ty)*) => {
+            $(
+                #[stable(feature = "rust1", since = "1.0.0")]
+                //# 578
+                impl Clone for $t {
+                    #[inline(always)]
+                    fn clone(&self) -> Self {
+                        *self
+                    }
+                }
+            )*
+        }
+    }
+
+    //# 588
+    impl_clone! {
+        usize u8 u16 u32 u64 u128
+        isize i8 i16 i32 i64 i128
+        f16 f32 f64 f128
+        bool char
+    }
+
+    //# (the never type) exists so generic types containing ! — such as Result<T, !>
+    //# or Option<!>—can implement Clone and Copy.
+    //#
+    //# In September 2025 (when actual compiler was built), ! was already allowed in 
+    //# unction return positions (fn foo() -> !), but using ! as a standalone type in
+    //# trait implementations (impl Clone for !), struct fields, or generic type arguments
+    //# (Result<u32, !>) was still gated behind #![feature(never_type)].
+    #[unstable(feature = "never_type", issue = "35121")]
+    //# 596
+    impl Clone for ! {
+        #[inline]
+        fn clone(&self) -> Self {
+            *self
+        }
+    }
+
+    #[stable(feature = "rust1", since = "1.0.0")]
+    //# 604
+    impl<T: PointeeSized> Clone for *const T {
+        #[inline(always)]
+        fn clone(&self) -> Self {
+            *self
+        }
+    }
+
+    #[stable(feature = "rust1", since = "1.0.0")]
+    //# 612
+    impl<T: PointeeSized> Clone for *mut T {
+        #[inline(always)]
+        fn clone(&self) -> Self {
+            *self
+        }
+    }
+
+    /// Shared references can be cloned, but mutable references *cannot*!
+    #[stable(feature = "rust1", since = "1.0.0")]
+    //# 621
+    impl<T: PointeeSized> Clone for &T {
+        #[inline(always)]
+        #[rustc_diagnostic_item = "noop_method_clone"]
+        fn clone(&self) -> Self {
+            self
+        }
+    }
+
+    /// Shared references can be cloned, but mutable references *cannot*!
+    #[stable(feature = "rust1", since = "1.0.0")]
+    //#
+    //# I is a negative trait implementation that explicitly forbids cloning mutable
+    //# references (&mut T), preserving Rust's core guarantee that only one exclusive
+    //# &mut T can exist at a time.
+    
+    //# 631
+    impl<T: PointeeSized> !Clone for &mut T {}
+}
+
