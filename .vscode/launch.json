@@ -1,0 +1,24 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug RISC-V (QEMU + CodeLLDB)",
+      "type": "lldb",
+      "request": "launch",
+      "program": "${workspaceFolder}/target/riscv32imc-unknown-none-elf/release/option",
+      "targetCreateCommands": [
+        "target create ${workspaceFolder}/target/riscv32imc-unknown-none-elf/release/option"
+      ],
+      "processCreateCommands": [
+        "gdb-remote 1234",
+        "target modules load --file option --slide 0",
+        "breakpoint set --name _start",
+        "continue"
+      ],
+      "postDebugTask": "kill-qemu",
+      "sourceLanguages": [
+        "rust"
+      ]
+    }
+  ]
+}

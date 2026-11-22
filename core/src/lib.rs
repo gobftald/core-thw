@@ -150,3 +150,8 @@ pub mod option;
 pub mod hash;
 //# 333
 pub mod str;
+
+//# 377
+#[stable(feature = "simd_arch", since = "1.27.0")]
+//# 378
+pub mod arch;

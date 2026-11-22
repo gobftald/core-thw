@@ -1,0 +1,5 @@
+{
+    // for not inserting [[lib]] and [[bin]] for disabling "tests"
+    "rust-analyzer.check.allTargets": false,
+    "lldb.library": "/opt/local/libexec/llvm-18/lib/liblldb.dylib",
+}

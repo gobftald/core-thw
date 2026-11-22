@@ -1,0 +1,4 @@
+gdb-remote 1234
+target modules load -s 0
+breakpoint set --name _start
+continue
