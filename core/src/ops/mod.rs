@@ -23,7 +23,11 @@ pub use self::arith::{AddAssign, DivAssign, MulAssign, RemAssign, SubAssign};
 
 //# 161
 #[stable(feature = "rust1", since = "1.0.0")]
-pub use self::bit::Not;
+pub use self::bit::{BitAnd, BitOr, BitXor, Not, Shl, Shr};
+
+//# 163
+#[stable(feature = "op_assign_traits", since = "1.8.0")]
+pub use self::bit::{BitAndAssign, BitOrAssign, BitXorAssign, ShlAssign, ShrAssign};
 
 //# 171
 #[unstable(feature = "legacy_receiver_trait", issue = "none")]
