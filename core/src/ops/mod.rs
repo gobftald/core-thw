@@ -5,12 +5,21 @@
 //# 139
 #![stable(feature = "rust1", since = "1.0.0")]
 
+//# 141
+mod arith;
 //# 143
 mod bit;
 //# 146
 mod deref;
 //# 153
 mod unsize;
+
+//# 155
+#[stable(feature = "rust1", since = "1.0.0")]
+pub use self::arith::{Add, Div, Mul, Neg, Rem, Sub};
+//# 157
+#[stable(feature = "op_assign_traits", since = "1.8.0")]
+pub use self::arith::{AddAssign, DivAssign, MulAssign, RemAssign, SubAssign};
 
 //# 161
 #[stable(feature = "rust1", since = "1.0.0")]
