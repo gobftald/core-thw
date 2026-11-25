@@ -304,6 +304,8 @@ pub(crate) mod macros {
     /// Derive macro generating an impl of the trait `Hash`.
     #[rustc_builtin_macro]
     #[stable(feature = "builtin_macro_prelude", since = "1.38.0")]
+    //# allowing its generated code to call unstable core::intrinsics helpers without
+    //# requiring #![feature(core_intrinsics)] in downstream crates.
     #[allow_internal_unstable(core_intrinsics)]
     pub macro Hash($item:item) {
         /* compiler built-in */

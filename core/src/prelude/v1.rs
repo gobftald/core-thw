@@ -14,7 +14,12 @@
 #[stable(feature = "core_prelude", since = "1.4.0")]
 #[doc(no_inline)]
 //# 13
-pub use crate::marker::{Copy, Sized};
+pub use crate::marker::{Copy, Send, Sized, Sync, Unpin};
+//# 14
+#[stable(feature = "core_prelude", since = "1.4.0")]
+#[doc(no_inline)]
+//# 16
+pub use crate::ops::{Fn, FnMut, FnOnce};
 
 //# 21
 // Re-exported functions
@@ -31,7 +36,7 @@ pub use crate::clone::Clone;
 #[stable(feature = "core_prelude", since = "1.4.0")]
 #[doc(no_inline)]
 //# 35
-pub use crate::cmp::{Eq, PartialEq};
+pub use crate::cmp::{Eq, Ord, PartialEq, PartialOrd};
 
 //# 45
 //# It tells rustdoc to render a pub use re-export as a clickable link in the "Re-exports"
@@ -57,7 +62,7 @@ pub use crate::hash::macros::Hash;
 #[stable(feature = "builtin_macro_prelude", since = "1.38.0")]
 #[doc(no_inline)]
 pub use crate::{
-    concat, stringify,
+    assert, cfg, concat, include_str, stringify,
 };
 
 //# 76

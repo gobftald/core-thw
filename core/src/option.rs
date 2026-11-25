@@ -33,7 +33,7 @@ use crate::marker::Destruct;
 //# So #[derive(Hash)] injects let discr = core::intrinsics::discriminant_value(self) — which
 //# evaluates to an isize — and immediately calls Hash::hash(&discr, state). Without
 //# impl Hash for isize, rustc doesn't know how to feed that enum tag into the Hasher.
-#[derive(Copy,/* Debug,*/ Hash)]
+#[derive(Copy, /*Debug,*/ Hash)]
 #[derive_const(Eq)]
 #[rustc_diagnostic_item = "Option"]
 #[lang = "Option"]
@@ -82,6 +82,40 @@ pub enum Option<T> {
 
 //# 609
 impl<T> Option<T> {
+    //# 633
+    /// Returns `true` if the option is a [`Some`] and the value inside of it matches a predicate.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// let x: Option<u32> = Some(2);
+    /// assert_eq!(x.is_some_and(|x| x > 1), true);
+    ///
+    /// let x: Option<u32> = Some(0);
+    /// assert_eq!(x.is_some_and(|x| x > 1), false);
+    ///
+    /// let x: Option<u32> = None;
+    /// assert_eq!(x.is_some_and(|x| x > 1), false);
+    ///
+    /// let x: Option<String> = Some("ownership".to_string());
+    /// assert_eq!(x.as_ref().is_some_and(|x| x.len() > 1), true);
+    /// println!("still alive {:?}", x);
+    /// ```
+    #[must_use]
+    #[inline]
+    #[stable(feature = "is_some_and", since = "1.70.0")]
+    #[rustc_const_unstable(feature = "const_option_ops", issue = "143956")]
+    //#
+    //# self triggers: 'destructor of `Option<T>` cannot be evaluated at compile-time'
+    //# '#![feature(const_precise_live_drops)]' was needed in lib.rs.
+    //# 655
+    pub const fn is_some_and(self, f: impl [const] FnOnce(T) -> bool + [const] Destruct) -> bool {
+        match self {
+            None => false,
+            Some(x) => f(x),
+        }
+    }
+
     //# 1014
     /// Returns the contained [`Some`] value or a provided default.
     ///

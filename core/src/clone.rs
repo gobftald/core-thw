@@ -38,7 +38,7 @@
 #![stable(feature = "rust1", since = "1.0.0")]
 
 //# 39
-use crate::marker::Destruct;
+use crate::marker::{Destruct, PointeeSized};
 
 //# 43
 /// A common trait that allows explicit creation of a duplicate value.
@@ -131,6 +131,49 @@ pub const trait Clone: Sized {
     //# These two methods triggered first 'requires `legacy_receiver lang_item' error
 }
 
+//# 253
+/// Derive macro generating an impl of the trait `Clone`.
+#[rustc_builtin_macro]
+#[stable(feature = "builtin_macro_prelude", since = "1.38.0")]
+#[allow_internal_unstable(core_intrinsics, derive_clone_copy)]
+//# 257
+pub macro Clone($item:item) {
+    /* compiler built-in */
+}
+
+//# 314
+// FIXME(aburka): these structs are used solely by #[derive] to
+// assert that every component of a type implements Clone or Copy.
+//
+// These structs should never appear in user code.
+#[doc(hidden)]
+//# Suppresses rustc's missing_debug_implementations lint—a crate-wide policy
+//# lint enabled in factory core (#![warn(missing_debug_implementations)]) that
+//# warns whenever a pub struct, enum, or union does not implement core::fmt::Debug.
+#[allow(missing_debug_implementations)]
+#[unstable(
+    feature = "derive_clone_copy",
+    reason = "deriving hack, should not be public",
+    issue = "none"
+)]
+//# 325
+pub struct AssertParamIsClone<T: Clone + PointeeSized> {
+    _field: crate::marker::PhantomData<T>,
+}
+//# 328
+#[doc(hidden)]
+#[allow(missing_debug_implementations)]
+#[unstable(
+    feature = "derive_clone_copy",
+    reason = "deriving hack, should not be public",
+    issue = "none"
+)]
+//# 225
+pub struct AssertParamIsCopy<T: Copy + PointeeSized> {
+    _field: crate::marker::PhantomData<T>,
+}
+
+
 //# 566
 /// Implementations of `Clone` for primitive types.
 ///
@@ -220,4 +263,3 @@ mod impls {
     //# 631
     impl<T: PointeeSized> !Clone for &mut T {}
 }
-

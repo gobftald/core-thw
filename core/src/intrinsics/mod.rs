@@ -22,6 +22,77 @@
 //# 58
 use crate::marker::DiscriminantKind;
 
+//# 351
+/// Aborts the execution of the process.
+///
+/// Note that, unlike most intrinsics, this is safe to call;
+/// it does not require an `unsafe` block.
+/// Therefore, implementations must not require the user to uphold
+/// any safety invariants.
+///
+/// [`std::process::abort`](../../std/process/fn.abort.html) is to be preferred if possible,
+/// as its behavior is more user-friendly and more stable.
+///
+/// The current implementation of `intrinsics::abort` is to invoke an invalid instruction,
+/// on most platforms.
+/// On Unix, the
+/// process will probably terminate with a signal like `SIGABRT`, `SIGILL`, `SIGTRAP`, `SIGSEGV` or
+/// `SIGBUS`.  The precise behavior is not guaranteed and not stable.
+#[rustc_nounwind]
+#[rustc_intrinsic]
+//# 368
+pub fn abort() -> !;
+
+//# 370
+/// Informs the optimizer that this point in the code is not reachable,
+/// enabling further optimizations.
+///
+/// N.B., this is very different from the `unreachable!()` macro: Unlike the
+/// macro, which panics when it is executed, it is *undefined behavior* to
+/// reach code marked with this function.
+///
+/// The stabilized version of this intrinsic is [`core::hint::unreachable_unchecked`].
+//#
+//# allow stable pub const fn wrappers in core to call that intrinsic internally at
+//# compile time—without exposing the unstable intrinsic itself as directly callable
+//# in stable const code.
+//#
+//# All intrinsics in core::intrinsics (such as unreachable(), copy_nonoverlapping(),
+//# size_of_val(), or transmute()) are permanently #[unstable(feature = "core_intrinsics")].
+//# However, stable const functions in core (like Option::unwrap_unchecked,
+//# slice::from_raw_parts, or mem::size_of_val) need to call those intrinsics inside their
+//# bodies during compile-time const evaluation.
+//#
+//# Allowed: Any #[rustc_const_stable] or #[rustc_const_stable_indirect] function inside
+//# core can safely invoke the intrinsic during const evaluation.
+//# Blocked: Direct calls to core::intrinsics::... in user const contexts remain gated
+//# behind #![feature(core_intrinsics)].
+#[rustc_intrinsic_const_stable_indirect]
+//# To guarantee at the ABI and LLVM IR level that the function can never unwind — causing
+//# rustc to omit unwind landing pads at call sites and abort immediately if a panic ever
+//# attempts to escape it.
+//#
+//# Sets LLVM's nounwind attribute:
+//# - Tells LLVM that calling this function will never throw/unwind an exception—so callers
+//# don't need cleanup landing pads (.eh_frame entries or destructor rescue blocks) around
+//# the call.
+//# - On our bare-metal riscv32imc target with panic = "abort", every function already behaves
+//# as non-unwinding, so #[rustc_nounwind] matches your target's behavior).
+//#
+//# Enforces a hard abort on panic = "unwind" targets:
+//# - If a function marked #[rustc_nounwind] ever tries to unwind (for instance, inside an
+//# extern "C" boundary or a Drop destructor during an active panic), rustc traps/aborts the
+//# process immediately rather than allowing Undefined Behavior from unwinding across a
+//# non-unwinding boundary.
+#[rustc_nounwind]
+//# This is the modern internal compiler attribute placed directly on a bodyless pub unsafe
+//# fn ...; (or pub const unsafe fn ...;) declaration inside core::intrinsics to bind that
+//# Rust function signature directly to a built-in compiler/LLVM intrinsic—replacing the
+//# legacy extern "rust-intrinsic" { ... } ABI block syntax.
+#[rustc_intrinsic]
+//# 381
+pub const unsafe fn unreachable() -> !;
+
 //# 546
 /// Reinterprets the bits of a value of one type as another type.
 ///
@@ -348,6 +419,20 @@ pub const unsafe fn transmute<Src, Dst>(src: Src) -> Dst;
 //# here we met the requirement first to impleement Copy for primitives
 pub const fn bswap<T: Copy>(x: T) -> T;
 
+//# 1817
+/// Does a three-way comparison between the two arguments,
+/// which must be of character or integer (signed or unsigned) type.
+///
+/// This was originally added because it greatly simplified the MIR in `cmp`
+/// implementations, and then LLVM 20 added a backend intrinsic for it too.
+///
+/// The stabilized version of this intrinsic is [`Ord::cmp`].
+#[rustc_intrinsic_const_stable_indirect]
+#[rustc_nounwind]
+#[rustc_intrinsic]
+//# 1827
+pub const fn three_way_compare<T: Copy>(lhs: T, rhss: T) -> crate::cmp::Ordering;
+
 //# 2182
 /// Returns the value of the discriminant for the variant in 'v';
 /// if `T` has no discriminant, returns `0`.
@@ -369,6 +454,7 @@ pub const fn bswap<T: Copy>(x: T) -> T;
 #[rustc_intrinsic]
 //# 2194
 pub const fn discriminant_value<T>(v: &T) -> <T as DiscriminantKind>::Discriminant;
+
 
 //# 2728
 /// The size of a type in bytes.

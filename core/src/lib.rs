@@ -63,6 +63,7 @@
                                 //# unwrap_or(self, default: T) in option module
                                 //# and self in fn clone_from(&mut self, source: &Self) in clone module
                                 //# becasue of their const context
+#![feature(const_precise_live_drops)]   //# triggered first by 'pub const fn is_some_and' in option module
 #![feature(const_trait_impl)]   //# triggered first by 'T: [const] Destruct' in pub const fn unwrap_or in
                                 //# option module
 #![feature(coverage_attribute)] //# triggeed first at fn assert_receiver_is_total_eq(&self) in cmp module
@@ -74,6 +75,7 @@
 #![feature(intrinsics)]         //# triggered first by 'fn discriminant_value' in intrinsics module
 #![feature(lang_items)]         //# w/o -> error msg: 'lang items are subject to change'
                                 //# add `#![feature(lang_items)]` to the crate attributes to enable
+#![feature(multiple_supertrait_upcastable)] //# triggered first by 'pub trait PartialOrd' from cmp module
 #![feature(negative_impls)]     //# triggered first by 'impl<T: PointeeSized> !Send for *const T {}' in
                                 //# marker module
 #![feature(never_type)]         //# triggered first by 'impl Clone for !' in clone module
@@ -86,6 +88,9 @@
 #![feature(rustdoc_internals)]  //# triggered first by #[doc(search_unbox)]
 #![feature(staged_api)]         //# w/o -> 'stability attributes may not be used outside of the standard library'
                                 //# but it needs to maintain all such attributes in standard core
+#![feature(unboxed_closures)]   //# triggered first by 'pub const trait FnOnce<Args: Tuple>' in function
+                                //# module
+
 // tidy-alphabetical-end
 
 //# 209
@@ -129,7 +134,8 @@ pub mod num;
 //# 278
 /* Core modules for ownership management */
 
-//# 281
+//# 280
+pub mod hint;
 pub mod intrinsics;
 pub mod mem;
 
@@ -146,7 +152,11 @@ pub mod ops;
 //# 315
 pub mod option;
 
-//# 331
+//# 317
+pub mod panicking;
+
+//# 330
+pub mod fmt;
 pub mod hash;
 //# 333
 pub mod str;

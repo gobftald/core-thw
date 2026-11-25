@@ -1,3 +1,23 @@
+#[doc = include_str!("panic.md")]
+#[macro_export]
+//# Hooks Rust's panic!(...) macro into rustc's built-in core_panic macro
+//# expander rather than expanding a declarative macro_rules! body.
+#[rustc_builtin_macro(core_panic)]
+//# When rustc's built-in core_panic expander generates edition-specific
+//# internal panic calls, downstream crates can use panic!(...) without
+//# enabling #![feature(edition_panic)].
+#[allow_internal_unstable(edition_panic)]
+#[stable(feature = "core", since = "1.6.0")]
+#[rustc_diagnostic_item = "core_panic_macro"]
+//# 7
+macro_rules! panic {
+    // Expands to either `$crate::panic::panic_2015` or `$crate::panic::panic_2021`
+    // depending on the edition of the caller.
+    ($($arg:tt)*) => {
+        /* compiler built-in */
+    };
+}
+
 //# 15
 /// Asserts that two expressions are equal to each other (using [`PartialEq`]).
 ///
@@ -111,6 +131,160 @@ pub(crate) mod builtin {
         ($($t:tt)*) => {
             /* compiler built-in */
         };
+    }
+
+    //# 1279
+    /// Includes a UTF-8 encoded file as a string.
+    ///
+    /// The file is located relative to the current file (similarly to how
+    /// modules are found). The provided path is interpreted in a platform-specific
+    /// way at compile time. So, for instance, an invocation with a Windows path
+    /// containing backslashes `\` would not compile correctly on Unix.
+    ///
+    /// This macro will yield an expression of type `&'static str` which is the
+    /// contents of the file.
+    ///
+    /// # Examples
+    ///
+    /// Assume there are two files in the same directory with the following
+    /// contents:
+    ///
+    /// File 'spanish.in':
+    ///
+    /// ```text
+    /// adiós
+    /// ```
+    ///
+    /// File 'main.rs':
+    ///
+    /// ```ignore (cannot-doctest-external-file-dependency)
+    /// fn main() {
+    ///     let my_str = include_str!("spanish.in");
+    ///     assert_eq!(my_str, "adiós\n");
+    ///     print!("{my_str}");
+    /// }
+    /// ```
+    ///
+    /// Compiling 'main.rs' and running the resulting binary will print "adiós".
+    #[stable(feature = "rust1", since = "1.0.0")]
+    #[rustc_builtin_macro]
+    #[macro_export]
+    #[rustc_diagnostic_item = "include_str_macro"]
+    //# 1315
+    macro_rules! include_str {
+        ($file:expr $(,)?) => {{ /* compiler built-in */ }};
+    }
+
+    //# 1385
+    /// Evaluates boolean combinations of configuration flags at compile-time.
+    ///
+    /// In addition to the `#[cfg]` attribute, this macro is provided to allow
+    /// boolean expression evaluation of configuration flags. This frequently
+    /// leads to less duplicated code.
+    ///
+    /// The syntax given to this macro is the same syntax as the [`cfg`]
+    /// attribute.
+    ///
+    /// `cfg!`, unlike `#[cfg]`, does not remove any code and only evaluates to true or false. For
+    /// example, all blocks in an if/else expression need to be valid when `cfg!` is used for
+    /// the condition, regardless of what `cfg!` is evaluating.
+    ///
+    /// [`cfg`]: ../reference/conditional-compilation.html#the-cfg-attribute
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// let my_directory = if cfg!(windows) {
+    ///     "windows-specific-directory"
+    /// } else {
+    ///     "unix-directory"
+    /// };
+    /// ```
+    #[stable(feature = "rust1", since = "1.0.0")]
+    #[rustc_builtin_macro]
+    #[macro_export]
+    //# 1412
+    macro_rules! cfg {
+        ($($cfg:tt)*) => {
+            /* compiler built-in */
+        };
+    }
+
+    //# 1524
+    /// Asserts that a boolean expression is `true` at runtime.
+    ///
+    /// This will invoke the [`panic!`] macro if the provided expression cannot be
+    /// evaluated to `true` at runtime.
+    ///
+    /// # Uses
+    ///
+    /// Assertions are always checked in both debug and release builds, and cannot
+    /// be disabled. See [`debug_assert!`] for assertions that are not enabled in
+    /// release builds by default.
+    ///
+    /// Unsafe code may rely on `assert!` to enforce run-time invariants that, if
+    /// violated could lead to unsafety.
+    ///
+    /// Other use-cases of `assert!` include testing and enforcing run-time
+    /// invariants in safe code (whose violation cannot result in unsafety).
+    ///
+    /// # Custom Messages
+    ///
+    /// This macro has a second form, where a custom panic message can
+    /// be provided with or without arguments for formatting. See [`std::fmt`]
+    /// for syntax for this form. Expressions used as format arguments will only
+    /// be evaluated if the assertion fails.
+    ///
+    /// [`std::fmt`]: ../std/fmt/index.html
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // the panic message for these assertions is the stringified value of the
+    /// // expression given.
+    /// assert!(true);
+    ///
+    /// fn some_computation() -> bool {
+    ///     // Some expensive computation here
+    ///     true
+    /// }
+    ///
+    /// assert!(some_computation());
+    ///
+    /// // assert with a custom message
+    /// let x = true;
+    /// assert!(x, "x wasn't true!");
+    ///
+    /// let a = 3; let b = 27;
+    /// assert!(a + b == 30, "a = {}, b = {}", a, b);
+    /// ```
+    #[stable(feature = "rust1", since = "1.0.0")]
+    #[rustc_builtin_macro]
+    #[macro_export]
+    #[rustc_diagnostic_item = "assert_macro"]
+    #[allow_internal_unstable(
+        core_intrinsics,
+        panic_internals,
+        // # Rust 2021 changed panic!() and assert!() so that passing a single non-literal
+        //# string (like panic!(msg)) no longer treats msg as a format string unless formatted
+        //# (panic!("{}", msg)), using internal core::panicking::panic_2021 / const_panic_fmt
+        //# helpers gated behind edition_panic.
+        //#
+        //# Allowing edition_panic inside assert! lets assert! dispatch cleanly to the right
+        //# panic entry point regardless of the caller's Rust edition.
+        edition_panic,
+        //# Powers assert!(a == b) / assert!(expr) internals that inspect and capture
+        //# sub-expressions when an assertion fails—marked #[unstable(feature =
+        //# "generic_assert_internals", ...)] in core::panicking so user code doesn't
+        //# call those internal formatting structs (core::panicking::AssertKind,
+        //# core::panicking::PanicPayload, core::fmt::Arguments, core::fmt::rt::Argument)
+        //# directly.
+        generic_assert_internals
+    )]
+    //# 1581
+    macro_rules! assert {
+        ($cond:expr $(,)?) => {{ /* compiler built-in */ }};
+        ($cond:expr, $($arg:tt)+) => {{ /* compiler built-in */ }};
     }
 
     //# 1613

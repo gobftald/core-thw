@@ -823,3 +823,16 @@ pub auto trait Unpin {}
 //# triggered first by 'T: [const] Destruct' in pub const fn unwrap_or
 //# 1063
 pub const trait Destruct {}
+
+//# 1065
+/// A marker for tuple types.
+///
+/// The implementation of this trait is built-in and cannot be implemented
+/// for any user type.
+#[unstable(feature = "tuple_trait", issue = "none")]
+#[lang = "tuple_trait"]
+#[diagnostic::on_unimplemented(message = "`{Self}` is not a tuple")]
+#[rustc_deny_explicit_impl]
+#[rustc_do_not_implement_via_object]
+//# 1074
+pub trait Tuple {}
