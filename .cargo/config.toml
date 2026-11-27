@@ -9,9 +9,9 @@ rustflags = [
 ]
 
 # run
-runner = "qemu-system-riscv32 -machine virt -bios none -nographic -kernel"
+#runner = "qemu-system-riscv32 -machine virt -bios none -nographic -kernel"
 
-# deubg
+# debug
 # -S: Freezes CPU execution at startup (0x80000000) until GDB sends continue.
 # -s: Shorthand for -gdb tcp::1234.
-#runner = "qemu-system-riscv32 -machine virt -bios none -nographic -S -s -kernel"
+runner = "qemu-system-riscv32 -machine virt -bios none -nographic -S -s -kernel"

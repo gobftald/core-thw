@@ -147,6 +147,10 @@ pub mod ptr;
 //# 290
 pub mod clone;
 pub mod cmp;
+
+//# 293
+pub mod default;
+
 //# 295
 pub mod marker;
 pub mod ops;
@@ -155,6 +159,7 @@ pub mod ops;
 pub mod iter;
 //# 315
 pub mod option;
+pub mod panic;
 
 //# 317
 pub mod panicking;

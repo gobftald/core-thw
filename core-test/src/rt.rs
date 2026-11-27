@@ -38,7 +38,7 @@ pub unsafe extern "C" fn _start() -> ! {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn qemu_exit(_code: i32) -> ! {
+pub extern "C" fn qemu_exit(code: i32) -> ! {
     //# SIFIVE_TEST_ADDR (0x0010_0000) is the memory-mapped base address of QEMU's simulated
     //# sifive_test ("SiFive Test Finisher") hardware device on the RISC-V virt board, which
     //# lets bare-metal guest code trigger a clean emulator exit or reboot with a specific 
@@ -56,18 +56,15 @@ pub extern "C" fn qemu_exit(_code: i32) -> ! {
     //# status code (1–255)
     //# - 0x0000_7777 - FINISHER_RESET - Resets the emulated RISC-V machine back to 0x1000
     const SIFIVE_TEST_ADDR: u32 = 0x0010_0000;
-    //const FINISHER_FAIL: u32 = 0x3333;
-    //const FINISHER_PASS: u32 = 0x5555;
+    const FINISHER_FAIL: u32 = 0x3333;
+    const FINISHER_PASS: u32 = 0x5555;
 
-    /*
     let val = if code == 0 {
         FINISHER_PASS
     } else {
         (((code as u16) as u32) << 16) | FINISHER_FAIL
     };
-    */
-    //let val = FINISHER_PASS;
-    let val = 0x00083333;
+
     unsafe {
         core::arch::asm!(
             "sw {val}, 0({addr})",

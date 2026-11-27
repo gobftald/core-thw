@@ -1,3 +1,7 @@
+//! On QEMU's -machine virt board, UART0 is mapped at physical address 0x1000_0000.
+//! Because QEMU's virtual UART has an infinite transmit buffer, writing a byte to
+//! 0x1000_0000 immediately prints that character to your terminal (-nographic).
+
 /// QEMU's memory-mapped NS16550A UART transmit register
 const UART0_BASE: u32 = 0x1000_0000;
 

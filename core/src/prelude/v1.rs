@@ -38,6 +38,11 @@ pub use crate::clone::Clone;
 //# 35
 pub use crate::cmp::{Eq, Ord, PartialEq, PartialOrd};
 
+//# 39
+#[stable(feature = "core_prelude", since = "1.4.0")]
+#[doc(no_inline)]
+pub use crate::default::Default;
+
 //# 42
 #[stable(feature = "core_prelude", since = "1.4.0")]
 #[doc(no_inline)]

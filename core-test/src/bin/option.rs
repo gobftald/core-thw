@@ -19,7 +19,8 @@ pub extern "C" fn main() -> i32 {
     uart_putc(b'a');
     uart_putc(b'h');
     uart_putc(b'o');
+    uart_putc(b'\n');
 
-    uart_puts("haho");
+    uart_puts("haho\n");
     0
 }

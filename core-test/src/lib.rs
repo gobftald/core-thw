@@ -3,6 +3,7 @@
 
 pub extern crate core;
 
+mod panic;
 pub mod rt;
 pub use rt::_start;
 
