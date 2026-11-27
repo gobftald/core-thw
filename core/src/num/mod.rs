@@ -6,9 +6,7 @@
 //# 80
 use crate::{intrinsics, mem};
 
-//# 41
-#[macro_use]
-mod int_macros; // import int_impl!
+//# 43
 #[macro_use]
 mod uint_macros; // import uint_impl!
 

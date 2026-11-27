@@ -38,6 +38,11 @@ pub use crate::clone::Clone;
 //# 35
 pub use crate::cmp::{Eq, Ord, PartialEq, PartialOrd};
 
+//# 42
+#[stable(feature = "core_prelude", since = "1.4.0")]
+#[doc(no_inline)]
+pub use crate::iter::{IntoIterator, Iterator};
+
 //# 45
 //# It tells rustdoc to render a pub use re-export as a clickable link in the "Re-exports"
 //# section instead of copying the full documentation page into the current module.

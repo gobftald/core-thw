@@ -20,7 +20,11 @@
 )]
 
 //# 58
-use crate::marker::DiscriminantKind;
+use crate::marker::{DiscriminantKind, PointeeSized};
+use crate::ptr;
+
+//# 61
+mod bounds;
 
 //# 351
 /// Aborts the execution of the process.
@@ -401,6 +405,30 @@ pub const unsafe fn unreachable() -> !;
 //# 838
 pub const unsafe fn transmute<Src, Dst>(src: Src) -> Dst;
 
+//# 872
+/// Calculates the offset from a pointer.
+///
+/// This is implemented as an intrinsic to avoid converting to and from an
+/// integer, since the conversion would throw away aliasing information.
+///
+/// This can only be used with `Ptr` as a raw pointer type (`*mut` or `*const`)
+/// to a `Sized` pointee and with `Delta` as `usize` or `isize`.  Any other
+/// instantiations may arbitrarily misbehave, and that's *not* a compiler bug.
+///
+/// # Safety
+///
+/// If the computed offset is non-zero, then both the starting and resulting pointer must be
+/// either in bounds or at the end of an allocation. If either pointer is out
+/// of bounds or arithmetic overflow occurs then this operation is undefined behavior.
+///
+/// The stabilized version of this intrinsic is [`pointer::offset`].
+#[must_use = "returns a new pointer rather than modifying its argument"]
+#[rustc_intrinsic_const_stable_indirect]
+#[rustc_nounwind]
+#[rustc_intrinsic]
+//# 892
+pub const unsafe fn offset<Ptr: bounds::BuiltinDeref, Delta>(dst: Ptr, offset: Delta) -> Ptr;
+
 //# 1787
 /// Reverses the bytes in an integer type `T`.
 ///
@@ -433,6 +461,18 @@ pub const fn bswap<T: Copy>(x: T) -> T;
 //# 1827
 pub const fn three_way_compare<T: Copy>(lhs: T, rhss: T) -> crate::cmp::Ordering;
 
+//# 1983
+/// Returns the result of an unchecked subtraction, resulting in
+/// undefined behavior when `x - y > T::MAX` or `x - y < T::MIN`.
+///
+/// The stable counterpart of this intrinsic is `unchecked_sub` on the various
+/// integer types, such as [`u16::unchecked_sub`] and [`i64::unchecked_sub`].
+#[rustc_intrinsic_const_stable_indirect]
+#[rustc_nounwind]
+#[rustc_intrinsic]
+//# 2001
+pub const unsafe fn unchecked_sub<T: Copy>(x: T, y: T) -> T;
+
 //# 2182
 /// Returns the value of the discriminant for the variant in 'v';
 /// if `T` has no discriminant, returns `0`.
@@ -454,7 +494,6 @@ pub const fn three_way_compare<T: Copy>(lhs: T, rhss: T) -> crate::cmp::Ordering
 #[rustc_intrinsic]
 //# 2194
 pub const fn discriminant_value<T>(v: &T) -> <T as DiscriminantKind>::Discriminant;
-
 
 //# 2728
 /// The size of a type in bytes.
@@ -492,3 +531,14 @@ pub const fn discriminant_value<T>(v: &T) -> <T as DiscriminantKind>::Discrimina
 #[rustc_intrinsic]
 //# 2743
 pub const fn size_of<T>() -> usize;
+
+//# 1853
+/// Lowers in MIR to `Rvalue::UnaryOp` with `UnOp::PtrMetadata`.
+///
+/// This is used to implement functions like `ptr::metadata`.
+#[rustc_nounwind]
+#[unstable(feature = "core_intrinsics", issue = "none")]
+#[rustc_intrinsic_const_stable_indirect]
+#[rustc_intrinsic]
+//# 2860
+pub const fn ptr_metadata<P: ptr::Pointee<Metadata = M> + PointeeSized, M>(ptr: *const P) -> M;

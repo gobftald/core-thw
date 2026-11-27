@@ -46,7 +46,7 @@
 //# 96
 // Library features:
 // tidy-alphabetical-start
-#![feature(core_intrinsics)]        //# triggered first by 'pub const fn size_of<T>()' in intrinsic modul
+#![feature(core_intrinsics)]    //# triggered first by 'pub const fn size_of<T>()' in intrinsic modul
 #![feature(internal_impls_macro)]   //# triggered first by #[allow_internal_unstable(unsized_const_params)]
                                     //# at 'macro marker_impls'
 
@@ -69,6 +69,7 @@
 #![feature(coverage_attribute)] //# triggeed first at fn assert_receiver_is_total_eq(&self) in cmp module
 #![feature(decl_macro)]         //# triggered first in by #[derive(...)] at 'enum Option' in option module
 #![feature(derive_const)]       //# triggered first in by #[derive_cost(...)] at 'enum Option' in option module
+#![feature(doc_notable_trait)]  //# triggered first in by 'trait Iterator' in iter/traits/iterator submodule
 #![feature(f16)]
 #![feature(f128)]               //# triggered first by 'marker_impls! { Copy for f16 and f128 } 
 #![feature(fundamental)]        //# see comments at #[fundamental] in marker module
@@ -138,6 +139,7 @@ pub mod num;
 pub mod hint;
 pub mod intrinsics;
 pub mod mem;
+pub mod ptr;
 
 //# 287
 /* Core language traits */
@@ -149,6 +151,8 @@ pub mod cmp;
 pub mod marker;
 pub mod ops;
 
+//# 313
+pub mod iter;
 //# 315
 pub mod option;
 
@@ -158,7 +162,7 @@ pub mod panicking;
 //# 330
 pub mod fmt;
 pub mod hash;
-//# 333
+pub mod slice;
 pub mod str;
 
 //# 377

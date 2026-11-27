@@ -10,7 +10,7 @@ extern crate core_test;
 // Pulls _start and qemu_exit from core-test/src/lib.rs into the linked binary
 use core_test::_start as _;
 
-use core_test::uart::uart_putc;
+use core_test::uart::{uart_putc, uart_puts};
 
 #[unsafe(no_mangle)]
 //# no '-> !' if we want to use SIFIVE_TEST_ADDR
@@ -19,5 +19,7 @@ pub extern "C" fn main() -> i32 {
     uart_putc(b'a');
     uart_putc(b'h');
     uart_putc(b'o');
+
+    uart_puts("haho");
     0
 }
