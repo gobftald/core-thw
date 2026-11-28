@@ -429,6 +429,24 @@ pub const unsafe fn transmute<Src, Dst>(src: Src) -> Dst;
 //# 892
 pub const unsafe fn offset<Ptr: bounds::BuiltinDeref, Delta>(dst: Ptr, offset: Delta) -> Ptr;
 
+//# 989
+/// Performs a volatile load from the `src` pointer.
+///
+/// The stabilized version of this intrinsic is [`core::ptr::read_volatile`].
+#[rustc_intrinsic]
+#[rustc_nounwind]
+//# `994`
+pub unsafe fn volatile_load<T>(src: *const T) -> T;
+
+//# 995
+/// Performs a volatile store to the `dst` pointer.
+///
+/// The stabilized version of this intrinsic is [`core::ptr::write_volatile`].
+#[rustc_intrinsic]
+#[rustc_nounwind]
+//# 1000
+pub unsafe fn volatile_store<T>(dst: *mut T, val: T);
+
 //# 1787
 /// Reverses the bytes in an integer type `T`.
 ///

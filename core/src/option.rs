@@ -4,6 +4,50 @@
 //! is either [`Some`] and contains a value, or [`None`], and
 //! does not. [`Option`] types are very common in Rust code, as
 //! they have a number of uses:
+//!
+//! * Initial values
+//! * Return values for functions that are not defined
+//#
+//# A partial function is a function that produces a valid output for some inputs
+//# in its input type, but has no valid answer (is undefined) for other inputs—such
+//# as dividing by zero (10 / 0), looking up a key that isn't in a map, or calling
+//# .next() on an exhausted iterator.
+//# As a contrast: total function is defined for every single possible input in its
+//# domain; always produces a valid output.
+//#
+//!   over their entire input range (partial functions)
+//! * Return value for otherwise reporting simple errors, where [`None`] is
+//!   returned on error
+//! * Optional struct fields
+//! * Struct fields that can be loaned or "taken"
+//! * Optional function arguments
+//! * Nullable pointers
+//! * Swapping things out of difficult situations
+//!
+//! [`Option`]s are commonly paired with pattern matching to query the presence
+//! of a value and take action, always accounting for the [`None`] case.
+//!
+//! ```
+//! fn divide(numerator: f64, denominator: f64) -> Option<f64> {
+//!     if denominator == 0.0 {
+//!         None
+//!     } else {
+//!         Some(numerator / denominator)
+//!     }
+//! }
+//!
+//! // The return value of the function is an option
+//! let result = divide(2.0, 3.0);
+//!
+//! // Pattern match to retrieve the value
+//! match result {
+//!     // The division was valid
+//!     Some(x) => println!("Result: {x}"),
+//!     // The division was invalid
+//!     None    => println!("Cannot divide by 0"),
+//! }
+//! ```
+//!
 
 //# 577
 #![stable(feature = "rust1", since = "1.0.0")]

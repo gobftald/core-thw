@@ -1,7 +1,9 @@
 [workspace]
 resolver = "2"
+
 members = [
     "core",
+    "compiler_builtins",
     "core-test",
 ]
 # Only build `core-test` by default when running `cargo build` from the root

@@ -5,13 +5,24 @@ target = "riscv32imc-unknown-none-elf"
 rustflags = [
     "-C", "link-arg=-nostdlib",
     "-C", "link-arg=-Tcore-test/ld/qemu-memory.x",
+
+    # Prevents sysroot core collisions. Pointing --sysroot to .empty-sysroot
+    # hides the prebuilt libcore-*.rlib so rustc resolves 'extern crate core'
+    # strictly to your own core crate.
     "--sysroot", ".empty-sysroot",
+
+    # We defined our own - but empty - compiler_builtins to satisfy compiler
+    # here we link its prebuilt binary (for riscv32imc-unknown-none-elf)
+    # copied from toolchain.
+    # We needed to copy here, because rustup embeds a random content hash in
+    # the sysroot filename that changes every time you update your nightly toolchain.
+    "-C", "link-arg=.empty-sysroot/libcompiler_builtins.a",
 ]
 
 # run
-#runner = "qemu-system-riscv32 -machine virt -bios none -nographic -kernel"
+runner = "qemu-system-riscv32 -machine virt -bios none -nographic -kernel"
 
 # debug
 # -S: Freezes CPU execution at startup (0x80000000) until GDB sends continue.
 # -s: Shorthand for -gdb tcp::1234.
-runner = "qemu-system-riscv32 -machine virt -bios none -nographic -S -s -kernel"
+#runner = "qemu-system-riscv32 -machine virt -bios none -nographic -S -s -kernel"
