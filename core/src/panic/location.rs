@@ -47,3 +47,23 @@ pub struct Location<'a> {
     col: u32,
     _filename: PhantomData<&'a str>,
 }
+
+#[stable(feature = "core_thw", since = "1.0.0")]
+unsafe impl Sync for Location<'_> {}
+static NO_LOCATION_INFO: Location =
+    Location { filename: NonNull::<str>::from_ref("no filename"), line: 0, col: 0, _filename: PhantomData };
+
+//# 98
+impl<'a> Location<'a> {
+    //# 141
+    #[must_use]
+    #[stable(feature = "track_caller", since = "1.46.0")]
+    #[rustc_const_stable(feature = "const_caller_location", since = "1.79.0")]
+    #[track_caller]
+    #[inline]
+    pub const fn caller() -> &'static Location<'static> {
+        //crate::intrinsics::caller_location()
+        #[allow(static_mut_refs)]
+        &NO_LOCATION_INFO
+    }
+}
