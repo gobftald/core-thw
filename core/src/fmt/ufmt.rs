@@ -78,3 +78,75 @@ impl UDisplay for u32 {
         w.write_str(s);
     }
 }
+
+impl UDisplay for usize {
+    fn fmt<W: UWrite>(&self, w: &mut W) {
+        (*self as u32).fmt(w);
+    }
+}
+
+impl UDisplay for i32 {
+    fn fmt<W: UWrite>(&self, w: &mut W) {
+        if *self < 0 {
+            w.write_byte(b'-');
+        }
+        self.unsigned_abs().fmt(w);
+    }
+}
+
+pub struct Hex(pub u32);
+
+impl UDisplay for Hex {
+    fn fmt<W: UWrite>(&self, w: &mut W) {
+        const HEX: &[u8; 16] = b"0123456789abcdef";
+        w.write_str("0x");
+        for shift in (0..8).rev() {
+            let nibble = ((self.0 >> (shift * 4)) & 0xF) as usize;
+            w.write_byte(HEX[nibble]);
+        }
+    }
+}
+
+// 6. Floating-point (`f32` and `f64` with fixed 4-decimal precision + NaN/Inf handling)
+fn fmt_float<W: UWrite>(mut val: f64, w: &mut W) {
+    if val.is_nan() {
+        w.write_str("NaN");
+        return;
+    }
+    if val.is_sign_negative() {
+        w.write_byte(b'-');
+        val = -val;
+    }
+    if val.is_infinite() {
+        w.write_str("inf");
+        return;
+    }
+    // Scale by 10_000 (4 decimal places) with half-up rounding
+    let scaled = (val * 10_000.0 + 0.5) as u64;
+    let whole = (scaled / 10_000) as u32;
+    let frac = (scaled % 10_000) as u32;
+
+    whole.fmt(w);
+    w.write_byte(b'.');
+
+    // Zero-pad 4 fractional digits (e.g. `5` -> `0005`)
+    let mut div = 1000u32;
+    while div > 0 {
+        w.write_byte(b'0' + ((frac / div) % 10) as u8);
+        div /= 10;
+    }
+}
+
+impl UDisplay for f32 {
+    #[inline]
+    fn fmt<W: UWrite>(&self, w: &mut W) {
+        fmt_float(*self as f64, w);
+    }
+}
+
+impl UDisplay for f64 {
+    #[inline]
+    fn fmt<W: UWrite>(&self, w: &mut W) {
+        fmt_float(*self, w);
+    }
+}
