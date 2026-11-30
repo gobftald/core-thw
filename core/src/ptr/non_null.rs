@@ -295,6 +295,7 @@ impl<T: PointeeSized> NonNull<T> {
     #[must_use = "returns a new pointer rather than modifying its argument"]
     #[stable(feature = "non_null_convenience", since = "1.80.0")]
     #[rustc_const_stable(feature = "non_null_convenience", since = "1.80.0")]
+    //# 652
     pub const unsafe fn add(self, count: usize) -> Self
     where
         T: Sized,
@@ -304,6 +305,34 @@ impl<T: PointeeSized> NonNull<T> {
         // pointing to an allocation, there can't be an allocation at null, thus it's safe to
         // construct `NonNull`.
         unsafe { NonNull { pointer: intrinsics::offset(self.as_ptr(), count) } }
+    }
+}
+
+//# 1390
+impl<T> NonNull<[T]> {
+    //# 1421
+    /// Returns the length of a non-null raw slice.
+    ///
+    /// The returned value is the number of **elements**, not the number of bytes.
+    ///
+    /// This function is safe, even when the non-null raw slice cannot be dereferenced to a slice
+    /// because the pointer does not have a valid address.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// use std::ptr::NonNull;
+    ///
+    /// let slice: NonNull<[i8]> = NonNull::slice_from_raw_parts(NonNull::dangling(), 3);
+    /// assert_eq!(slice.len(), 3);
+    /// ```
+    #[stable(feature = "slice_ptr_len_nonnull", since = "1.63.0")]
+    #[rustc_const_stable(feature = "const_slice_ptr_len_nonnull", since = "1.63.0")]
+    #[must_use]
+    #[inline]
+    //# 1440
+    pub const fn len(self) -> usize {
+        self.as_ptr().len()
     }
 }
 

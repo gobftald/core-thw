@@ -7,6 +7,9 @@
 //# 3
 #![stable(feature = "rust1", since = "1.0.0")]
 
+//# 0
+mod ufmt;
+
 //# 19
 mod rt;
 
@@ -48,4 +51,27 @@ pub struct Arguments<'a> {
     // pieces. (Every argument is preceded by a string piece.)
     args: &'a [rt::Argument<'a>],
     */
+}
+
+//# 656
+impl<'a> Arguments<'a> {
+    //# 703
+    #[stable(feature = "fmt_as_str", since = "1.52.0")]
+    #[rustc_const_stable(feature = "const_arguments_as_str", since = "1.84.0")]
+    #[must_use]
+    #[inline]
+    pub const fn as_str(&self) -> Option<&'static str> {
+        /*
+        match (self.pieces, self.args) {
+            ([], []) => Some(""),
+            ([s], []) => Some(s),
+            _ => None,
+        }
+        */
+
+        match (self.pieces) {
+            [s] => Some(*s),
+            _ => None,
+        }
+    }
 }

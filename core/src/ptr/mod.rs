@@ -79,3 +79,164 @@ pub const fn without_provenance_mut<T>(addr: usize) -> *mut T {
     // pointer).
     unsafe { mem::transmute(addr) }
 }
+
+//# 713
+/// Executes the destructor (if any) of the pointed-to value.
+///
+/// This is almost the same as calling [`ptr::read`] and discarding
+/// the result, but has the following advantages:
+//#
+//# That comment isn't claiming ptr::read and drop_in_place do the exact same steps internally, it's comparing
+//# their observable external effect on a valid T: Sized value in memory (both leave the memory slot logically
+//# uninitialized and execute T's destructor), and then immediately listing the exact ways drop_in_place goes
+//# beyond ptr::read!
+//# - What let _ = ptr::read(to_drop); Actually Does (for T: Sized)
+//#     - ptr::read(to_drop) bitwise-copies T out of *to_drop onto the stack into a temporary _, leaving *to_drop
+//#     uninitialized.
+//#     - When that temporary _ immediately goes out of scope at ;, the compiler automatically
+//#     - runs drop_in_place on _!
+//#     - So for a normal Sized, Unpin struct, let _ = ptr::read(to_drop); produces the same logical outcome
+//#     - (destructor runs, original memory slot is now uninitialized), except it wasted a stack copy.
+//# - All the Extra Things drop_in_place Does That ptr::read Cannot:
+//#     - Works on unsized / PointeeSized types ([T], dyn Trait, extern type): ptr::read requires T: Sized,
+//#     whereas drop_in_place destroys slices element-by-element and dispatches through dyn Trait vtables.
+//#     - Destroys in place without copying bytes: ptr::read copies size_of::<T>() bytes onto the stack, which
+//#     is slow for huge structs and illegal (UB) for pinned / self-referential types (Pin), whereas drop_in_place
+//#     mutates/destroys at the original address.
+//#     - Partial drop on panic (exception safety): If dropping field 1 of a struct panics, drop_in_place still
+//#     drops field 2 in place; if you had moved the whole struct onto the stack with ptr::read, you'd have to move
+//#     remaining fields back or lose the original addresses.
+//# These additional //# comments above are a bit more elaborate than the three * below
+//#
+// FIXME: say something more useful than "almost the same"?
+// There are open questions here: `read` requires the value to be fully valid, e.g. if `T` is a
+// `bool` it must be 0 or 1, if it is a reference then it must be dereferenceable. `drop_in_place`
+// only requires that `*to_drop` be "valid for dropping" and we have not defined what that means. In
+// Miri it currently (May 2024) requires nothing at all for types without drop glue.
+///
+/// * It is *required* to use `drop_in_place` to drop unsized types like
+///   trait objects, because they can't be read out onto the stack and
+///   dropped normally.
+///
+/// * It is friendlier to the optimizer to do this over [`ptr::read`] when
+///   dropping manually allocated memory (e.g., in the implementations of
+///   `Box`/`Rc`/`Vec`), as the compiler doesn't need to prove that it's
+///   sound to elide the copy.
+///
+/// * It can be used to drop [pinned] data when `T` is not `repr(packed)`
+///   (pinned data must not be moved before it is dropped).
+///
+/// Unaligned values cannot be dropped in place, they must be copied to an aligned
+/// location first using [`ptr::read_unaligned`]. For packed structs, this move is
+/// done automatically by the compiler. This means the fields of packed structs
+/// are not dropped in-place.
+///
+/// [`ptr::read`]: self::read
+/// [`ptr::read_unaligned`]: self::read_unaligned
+/// [pinned]: crate::pin
+///
+/// # Safety
+///
+/// Behavior is undefined if any of the following conditions are violated:
+///
+/// * `to_drop` must be [valid] for both reads and writes.
+///
+/// * `to_drop` must be properly aligned, even if `T` has size 0.
+///
+/// * `to_drop` must be nonnull, even if `T` has size 0.
+///
+/// * The value `to_drop` points to must be valid for dropping, which may mean
+///   it must uphold additional invariants. These invariants depend on the type
+///   of the value being dropped. For instance, when dropping a Box, the box's
+///   pointer to the heap must be valid.
+///
+/// * While `drop_in_place` is executing, the only way to access parts of
+///   `to_drop` is through the `&mut self` references supplied to the
+///   `Drop::drop` methods that `drop_in_place` invokes.
+///
+/// Additionally, if `T` is not [`Copy`], using the pointed-to value after
+/// calling `drop_in_place` can cause undefined behavior. Note that `*to_drop =
+/// foo` counts as a use because it will cause the value to be dropped
+/// again. [`write()`] can be used to overwrite data without causing it to be
+/// dropped.
+///
+/// [valid]: self#safety
+///
+/// # Examples
+///
+/// Manually remove the last item from a vector:
+///
+/// ```
+/// use std::ptr;
+/// use std::rc::Rc;
+///
+/// let last = Rc::new(1);
+/// let weak = Rc::downgrade(&last);
+///
+/// let mut v = vec![Rc::new(0), last];
+///
+/// unsafe {
+///     // Get a raw pointer to the last element in `v`.
+///     let ptr = &mut v[1] as *mut _;
+///     // Shorten `v` to prevent the last item from being dropped. We do that first,
+///     // to prevent issues if the `drop_in_place` below panics.
+///     v.set_len(1);
+///     // Without a call `drop_in_place`, the last item would never be dropped,
+///     // and the memory it manages would be leaked.
+///     ptr::drop_in_place(ptr);
+/// }
+///
+/// assert_eq!(v, &[0.into()]);
+///
+/// // Ensure that the last item was dropped.
+/// assert!(weak.upgrade().is_none());
+/// ```
+#[stable(feature = "drop_in_place", since = "1.8.0")]
+#[lang = "drop_in_place"]
+#[allow(unconditional_recursion)]
+#[rustc_diagnostic_item = "ptr_drop_in_place"]
+//# 804
+pub unsafe fn drop_in_place<T: PointeeSized>(to_drop: *mut T) {
+    // Code here does not matter - this is replaced by the
+    // real drop glue by the compiler.
+
+    // SAFETY: see comment above
+    unsafe { drop_in_place(to_drop) }
+
+    //# Why core Needs a Function Item at All:
+    //# - Rust exposes core::ptr::drop_in_place<T: PointeeSized>(to_drop: *mut T) as a normal public unsafe
+    //# fn in the core::ptr API so users can call it and take function pointers to it
+    //# (drop_in_place::<MyStruct> as unsafe fn(*mut MyStruct)).
+    //# - However, arbitrary recursive field-by-field destruction for every possible struct, enum, tuple,
+    //# array, slice [T], and dyn Trait vtable cannot be expressed in normal Rust syntax without reflection.
+    //#
+    //# What rustc Actually Does When Compiling drop_in_place::<T>:
+    //# - When rustc sees #[lang = "drop_in_place"], it registers the function's signature, generics
+    //# (<T: ?PointeeSized>), and attributes.
+    //# - Whenever any code calls drop_in_place::<ConcreteType>(ptr), rustc's MIR shim builder ignores the
+    //# recursive Rust body completely and synthesizes custom MIR for ConcreteType:
+    //#     - Calls <ConcreteType as Drop>::drop(&mut *ptr) (if ConcreteType implements Drop)!!!!!
+    //#     So as a quick defintion: drop_in_place simple calls fn drops (if it needs recursively) for non Copy
+    //#     types which implements drop(&mut *ptr)
+    //#     - Emits Drop terminators for each field/variant/element of ConcreteType.
+    //#     - Returns (return;) — never executing the dummy drop_in_place(to_drop) self-call!
+    //#
+    //# Why Factory core Chose a Self-Call Instead of loop {}:
+    //# - Writing unsafe { drop_in_place(to_drop) } type-checks cleanly for any T: ?PoninteeSized without
+    //# needing #[lang = "panic"] or intrinsics::abort() inside core::ptr, and #[allow(unconditional_recursion)]
+    //# silences the compiler's recursion lint.
+    //#
+    //# Why is the signature of 'fn drop(&mut *ptr)':
+    //# - Because Drop::drop is a safe trait method (fn drop(&mut self)) implemented by normal safe Rust users —
+    //# if Drop::drop took self: *mut Self instead of &mut self, every single impl Drop in safe Rust would
+    //# require unsafe { (*self).field } just to read or mutate its own fields, and you could never write 
+    //# self.close() or self.field = 0 in safe Rust!
+    //# - Drop::drop(&mut self) (self is *ptr) takes &mut self (rather than self by value) so that after your
+    //# custom Drop::drop finishes running, the value's fields remain alive in place for drop_in_place to
+    //# recursively drop them automatically—without you having to manually drop every field inside Drop::drop,
+    //# and without causing infinite recursion!
+    //# - Taking self by value requires Self: Sized, which would prevent implementing Drop for unsized structs
+    //# (like custom DSTs with a trailing [T] slice). Taking &mut self works seamlessly for ?Sized types.
+    //# - Passing &mut *ptr passes only a pointer in a register—never moving/copying T's bytes onto Drop::drop's
+    //# stack frame.
+}

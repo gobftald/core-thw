@@ -10,6 +10,9 @@
 //# 31
 use crate::fmt;
 
+//# 33
+use crate::panic::{Location, PanicInfo};
+
 //# 35
 #[cfg(feature = "panic_immediate_abort")]
 //# Declares an unnamed constant (_) whose initializer expression is evaluated
@@ -62,7 +65,8 @@ const _: () = assert!(cfg!(panic = "abort"), "panic_immediate_abort requires -C 
 //# panic_fmt indirectly via assert!/panic!, while keeping direct calls to
 //# core::panicking::panic_fmt gated behind #[unstable(feature = "panic_internals")].
 #[rustc_const_stable_indirect] // must follow stable const rules since it is exposed to stable
-pub const fn panic_fmt(_fmt: fmt::Arguments<'_>) -> ! {
+//# 55
+pub const fn panic_fmt(fmt: fmt::Arguments<'_>) -> ! {
     if cfg!(feature = "panic_immediate_abort") {
         super::intrinsics::abort()
     }
@@ -71,20 +75,18 @@ pub const fn panic_fmt(_fmt: fmt::Arguments<'_>) -> ! {
     // that gets resolved to the `#[panic_handler]` function.
     unsafe extern "Rust" {
         #[lang = "panic_impl"]
-        fn panic_impl(/*pi: &PanicInfo<'_>*/) -> !;
+        fn panic_impl(pi: &PanicInfo<'_>) -> !;
     }
 
-    /*
     let pi = PanicInfo::new(
         &fmt,
         Location::caller(),
         /* can_unwind */ true,
         /* force_no_backtrace */ false,
     );
-    */
 
     // SAFETY: `panic_impl` is defined in safe Rust code and thus is safe to call.
-    unsafe { panic_impl(/*&pi*/) }
+    unsafe { panic_impl(&pi) }
 }
 
 //# 125

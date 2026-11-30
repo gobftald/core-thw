@@ -109,6 +109,7 @@ impl u8 {
     uint_impl! {
         Self = u8,
         ActualT = u8,
+        SignedT = i8,
         swap_op = "0x12",
         swapped = "0x12",
         le_bytes = "[0x12]",
@@ -123,6 +124,7 @@ impl u16 {
     uint_impl! {
         Self = u16,
         ActualT = u16,
+        SignedT = i16,
         swap_op = "0x1234",
         swapped = "0x3412",
         le_bytes = "[0x34, 0x12]",
@@ -137,6 +139,7 @@ impl u32 {
     uint_impl! {
         Self = u32,
         ActualT = u32,
+        SignedT = i32,
         swap_op = "0x12345678",
         swapped = "0x78563412",
         le_bytes = "[0x78, 0x56, 0x34, 0x12]",
@@ -151,6 +154,7 @@ impl u64 {
     uint_impl! {
         Self = u64,
         ActualT = u64,
+        SignedT = i64,
         swap_op = "0x1234567890123456",
         swapped = "0x5634129078563412",
         le_bytes = "[0x56, 0x34, 0x12, 0x90, 0x78, 0x56, 0x34, 0x12]",
@@ -165,6 +169,7 @@ impl u128 {
     uint_impl! {
         Self = u128,
         ActualT = u128,
+        SignedT = i128,
         swap_op = "0x1234567890123456",
         swapped = "0x5634129078563412",
         le_bytes = "[0x12, 0x90, 0x78, 0x56, 0x34, 0x12, 0x90, 0x78, \
@@ -190,6 +195,7 @@ impl usize {
     uint_impl! {
         Self = usize,
         ActualT = u32,
+        SignedT = isize,
         swap_op = "0x12345678",
         swapped = "0x78563412",
         le_bytes = "[0x78, 0x56, 0x34, 0x12]",

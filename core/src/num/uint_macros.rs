@@ -2,6 +2,8 @@ macro_rules! uint_impl {
     (
         Self = $SelfT:ty,
         ActualT = $ActualT:ident,
+        SignedT = $SignedT:ident,
+
         swap_op = $swap_op:literal,
         swapped = $swapped:literal,
         le_bytes = $le_bytes:literal,
@@ -60,6 +62,36 @@ macro_rules! uint_impl {
             {
                 //self.swap_bytes()
                 Self::swap_bytes(self)
+            }
+        }
+
+        //# 776
+        /// Checked integer subtraction. Computes `self - rhs`, returning
+        /// `None` if overflow occurred.
+        ///
+        /// # Examples
+        ///
+        /// ```
+        #[doc = concat!("assert_eq!(1", stringify!($SelfT), ".checked_sub(1), Some(0));")]
+        #[doc = concat!("assert_eq!(0", stringify!($SelfT), ".checked_sub(1), None);")]
+        /// ```
+        #[stable(feature = "rust1", since = "1.0.0")]
+        #[rustc_const_stable(feature = "const_checked_int_methods", since = "1.47.0")]
+        #[must_use = "this returns the result of the operation, \
+                      without modifying the original"]
+        #[inline]
+        //# 790
+        pub const fn checked_sub(self, rhs: Self) -> Option<Self> {
+            // Per PR#103299, there's no advantage to the `overflowing` intrinsic
+            // for *unsigned* subtraction and we just emit the manual check anyway.
+            // Thus, rather than using `overflowing_sub` that produces a wrapping
+            // subtraction, check it ourself so we can use an unchecked one.
+
+            if self < rhs {
+                None
+            } else {
+                // SAFETY: just checked this can't overflow
+                Some(unsafe { intrinsics::unchecked_sub(self, rhs) })
             }
         }
 

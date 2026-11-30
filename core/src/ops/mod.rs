@@ -15,6 +15,9 @@ mod control_flow;
 mod deref;
 //# 148
 mod function;
+mod index;
+//# 151
+mod range;
 //# 153
 mod unsize;
 
@@ -42,6 +45,12 @@ pub use self::deref::LegacyReceiver;
 //# 179
 #[stable(feature = "rust1", since = "1.0.0")]
 pub use self::function::{Fn, FnMut, FnOnce};
+//# 181
+#[stable(feature = "rust1", since = "1.0.0")]
+pub use self::index::{Index, IndexMut};
+//# 190
+#[stable(feature = "rust1", since = "1.0.0")]
+pub use self::range::{Range, RangeFrom};
 //# 199
 #[unstable(feature = "coerce_unsized", issue = "18598")]
 pub use self::unsize::CoerceUnsized;

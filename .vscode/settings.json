@@ -1,5 +1,13 @@
 {
-    // for not inserting [[lib]] and [[bin]] for disabling "tests"
+    // Stops rust-analyzer from trying to build host unit-test targets (--all-targets),
+    // which would otherwise pull in std/test.
+    // (after thsi setting we don't need to insert [[lib]] and [[bin]] for disabling "tests" ) 
     "rust-analyzer.check.allTargets": false,
+
+    // Prevents rust-analyzer from discovering and loading ~/.rustup's library/core
+    // alongside my custom core crate (eliminating e.g. such error as:
+    // 'expected Option<usize>, found Option<usize>)''.
+    "rust-analyzer.cargo.sysroot": null,
+
     "lldb.library": "/opt/local/libexec/llvm-18/lib/liblldb.dylib",
 }
