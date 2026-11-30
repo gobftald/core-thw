@@ -129,6 +129,12 @@ mod macros;
 #[macro_use]
 mod internal_macros;
 
+//# pub use num::f64::*; would dump consts directly into the crate root (core::consts),
+//# not core::f64::consts
+//# 272
+#[path = "num/f64.rs"]
+pub mod f64;
+
 //# 275
 #[macro_use]
 pub mod num;

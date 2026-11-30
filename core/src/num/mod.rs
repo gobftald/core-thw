@@ -6,7 +6,9 @@
 //# 80
 use crate::{intrinsics, mem};
 
-//# 43
+//# 41
+#[macro_use]
+mod int_macros; // import int_impl!
 #[macro_use]
 mod uint_macros; // import uint_impl!
 
@@ -37,48 +39,80 @@ depending on the target pointer size.
 
 //# 246
 impl i8 {
-
+    int_impl! {
+        Self = i8,
+        ActualT = i8,
+        UnsignedT = u8,
+    }
 }
 
 //# 270
 impl i16 {
-
+    int_impl! {
+        Self = i16,
+        ActualT = i16,
+        UnsignedT = u16,
+    }
 }
 
 //# 294
 impl i32 {
-
+    int_impl! {
+        Self = i32,
+        ActualT = i32,
+        UnsignedT = u32,
+    }
 }
 
 //# 318
 impl i64 {
-
+    int_impl! {
+        Self = i64,
+        ActualT = i64,
+        UnsignedT = u64,
+    }
 }
 
 //# 342
 impl i128 {
-
+    int_impl! {
+        Self = i128,
+        ActualT = i128,
+        UnsignedT = u128,
+    }
 }
 
 //# 368
 #[cfg(target_pointer_width = "16")]
 //# 369
 impl isize {
-
+    int_impl! {
+        Self = isize,
+        ActualT = i16,
+        UnsignedT = usize,
+    }
 }
 
 //# 393
 #[cfg(target_pointer_width = "32")]
-//# 340
+//# 394
 impl isize {
-
+    int_impl! {
+        Self = isize,
+        ActualT = i32,
+        UnsignedT = usize,
+    }
 }
 
 //# 418
 #[cfg(target_pointer_width = "64")]
 //# 419
 impl isize {
-
+    int_impl! {
+        Self = isize,
+        ActualT = i64,
+        UnsignedT = usize,
+    }
 }
 
 //# 446
