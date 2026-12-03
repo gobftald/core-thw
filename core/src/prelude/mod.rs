@@ -26,4 +26,13 @@ pub mod rust_2024 {
     #[doc(no_inline)]
     //# 59
     pub use super::v1::*;
+
+    //# 65
+    #[stable(feature = "prelude_2021", since = "1.55.0")]
+    #[doc(no_inline)]
+    //# 67
+    pub use crate::convert::TryFrom;
 }
+
+//# v1.rs <- Rust 2015 & Rust 2018
+//# mod.rs <- Rust 2021 & Rust 2024

@@ -2,6 +2,7 @@
 #[macro_export]
 //# Hooks Rust's panic!(...) macro into rustc's built-in core_panic macro
 //# expander rather than expanding a declarative macro_rules! body.
+//# itt calls either 'pub macro panic_2015' or 'pub macro panic_2021'
 #[rustc_builtin_macro(core_panic)]
 //# When rustc's built-in core_panic expander generates edition-specific
 //# internal panic calls, downstream crates can use panic!(...) without

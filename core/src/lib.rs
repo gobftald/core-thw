@@ -72,11 +72,13 @@
 #![feature(derive_const)]       //# triggered first in by #[derive_cost(...)] at 'enum Option' in option module
 #![feature(doc_notable_trait)]  //# triggered first in by 'trait Iterator' in iter/traits/iterator submodule
 #![feature(f16)]
-#![feature(f128)]               //# triggered first by 'marker_impls! { Copy for f16 and f128 } 
+#![feature(f128)]               //# triggered first by 'marker_impls! { Copy for f16 and f128 }
+#![feature(optimize_attribute)] //# triggered first by 'fn panic_bounds_check' in panicking module
 #![feature(fundamental)]        //# see comments at #[fundamental] in marker module
 #![feature(intrinsics)]         //# triggered first by 'fn discriminant_value' in intrinsics module
 #![feature(lang_items)]         //# w/o -> error msg: 'lang items are subject to change'
                                 //# add `#![feature(lang_items)]` to the crate attributes to enable
+#![feature(min_specialization)] //# triggered first by 'fn spec_next' in RangeIteratorImpl in iter/range module
 #![feature(multiple_supertrait_upcastable)] //# triggered first by 'pub trait PartialOrd' from cmp module
 #![feature(negative_impls)]     //# triggered first by 'impl<T: PointeeSized> !Send for *const T {}' in
                                 //# marker module
@@ -154,9 +156,11 @@ pub mod ptr;
 //# 290
 pub mod clone;
 pub mod cmp;
+pub mod convert;
 
 //# 293
 pub mod default;
+pub mod error;
 
 //# 295
 pub mod marker;
@@ -170,6 +174,9 @@ pub mod panic;
 
 //# 317
 pub mod panicking;
+
+//# 325
+pub mod result;
 
 //# 330
 pub mod fmt;

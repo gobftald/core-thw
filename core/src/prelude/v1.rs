@@ -46,7 +46,12 @@ pub use crate::default::Default;
 //# 42
 #[stable(feature = "core_prelude", since = "1.4.0")]
 #[doc(no_inline)]
-pub use crate::iter::{IntoIterator, Iterator};
+pub use crate::iter::{DoubleEndedIterator, IntoIterator, Iterator};
+
+//# 48
+#[stable(feature = "core_prelude", since = "1.4.0")]
+#[doc(no_inline)]
+pub use crate::result::Result::{self, Err, Ok};
 
 //# 45
 //# It tells rustdoc to render a pub use re-export as a clickable link in the "Re-exports"

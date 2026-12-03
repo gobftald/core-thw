@@ -12,6 +12,13 @@ mod int_macros; // import int_impl!
 #[macro_use]
 mod uint_macros; // import uint_impl!
 
+//# 46
+mod error;
+
+//# 66
+#[stable(feature = "try_from", since = "1.34.0")]
+pub use error::TryFromIntError;
+
 //# 85
 macro_rules! u8_xe_bytes_doc {
     () => {
@@ -43,6 +50,14 @@ impl i8 {
         Self = i8,
         ActualT = i8,
         UnsignedT = u8,
+        BITS = 8,
+        BITS_MINUS_ONE = 7,
+        swap_op = "0x12",
+        swapped = "0x12",
+        le_bytes = "[0x12]",
+        be_bytes = "[0x12]",
+        to_xe_bytes_doc = i8_xe_bytes_doc!(),
+        bound_condition = "",
     }
 }
 
@@ -52,6 +67,14 @@ impl i16 {
         Self = i16,
         ActualT = i16,
         UnsignedT = u16,
+        BITS = 16,
+        BITS_MINUS_ONE = 15,
+        swap_op = "0x1234",
+        swapped = "0x3412",
+        le_bytes = "[0x34, 0x12]",
+        be_bytes = "[0x12, 0x34]",
+        to_xe_bytes_doc = "",
+        bound_condition = "",
     }
 }
 
@@ -61,6 +84,14 @@ impl i32 {
         Self = i32,
         ActualT = i32,
         UnsignedT = u32,
+        BITS = 32,
+        BITS_MINUS_ONE = 31,
+        swap_op = "0x12345678",
+        swapped = "0x78563412",
+        le_bytes = "[0x78, 0x56, 0x34, 0x12]",
+        be_bytes = "[0x12, 0x34, 0x56, 0x78]",
+        to_xe_bytes_doc = "",
+        bound_condition = "",
     }
 }
 
@@ -70,6 +101,14 @@ impl i64 {
         Self = i64,
         ActualT = i64,
         UnsignedT = u64,
+        BITS = 64,
+        BITS_MINUS_ONE = 63,
+        swap_op = "0x1234567890123456",
+        swapped = "0x5634129078563412",
+        le_bytes = "[0x56, 0x34, 0x12, 0x90, 0x78, 0x56, 0x34, 0x12]",
+        be_bytes = "[0x12, 0x34, 0x56, 0x78, 0x90, 0x12, 0x34, 0x56]",
+        to_xe_bytes_doc = "",
+        bound_condition = "",
     }
 }
 
@@ -79,6 +118,16 @@ impl i128 {
         Self = i128,
         ActualT = i128,
         UnsignedT = u128,
+        BITS = 128,
+        BITS_MINUS_ONE = 127,
+        swap_op = "0x12345678901234567890123456789012",
+        swapped = "0x12907856341290785634129078563412",
+        le_bytes = "[0x12, 0x90, 0x78, 0x56, 0x34, 0x12, 0x90, 0x78, \
+            0x56, 0x34, 0x12, 0x90, 0x78, 0x56, 0x34, 0x12]",
+        be_bytes = "[0x12, 0x34, 0x56, 0x78, 0x90, 0x12, 0x34, 0x56, \
+            0x78, 0x90, 0x12, 0x34, 0x56, 0x78, 0x90, 0x12]",
+        to_xe_bytes_doc = "",
+        bound_condition = "",
     }
 }
 
@@ -86,11 +135,7 @@ impl i128 {
 #[cfg(target_pointer_width = "16")]
 //# 369
 impl isize {
-    int_impl! {
-        Self = isize,
-        ActualT = i16,
-        UnsignedT = usize,
-    }
+
 }
 
 //# 393
@@ -101,6 +146,14 @@ impl isize {
         Self = isize,
         ActualT = i32,
         UnsignedT = usize,
+        BITS = 32,
+        BITS_MINUS_ONE = 31,
+        swap_op = "0x12345678",
+        swapped = "0x78563412",
+        le_bytes = "[0x78, 0x56, 0x34, 0x12]",
+        be_bytes = "[0x12, 0x34, 0x56, 0x78]",
+        to_xe_bytes_doc = usize_isize_to_xe_bytes_doc!(),
+        bound_condition = " on 32-bit targets",
     }
 }
 
@@ -108,11 +161,7 @@ impl isize {
 #[cfg(target_pointer_width = "64")]
 //# 419
 impl isize {
-    int_impl! {
-        Self = isize,
-        ActualT = i64,
-        UnsignedT = usize,
-    }
+
 }
 
 //# 446
@@ -144,11 +193,15 @@ impl u8 {
         Self = u8,
         ActualT = u8,
         SignedT = i8,
+        BITS = 8,
+        BITS_MINUS_ONE = 7,
+        MAX = 255,
         swap_op = "0x12",
         swapped = "0x12",
         le_bytes = "[0x12]",
         be_bytes = "[0x12]",
         to_xe_bytes_doc = u8_xe_bytes_doc!(),
+        bound_condition = "",
     }
 }
 
@@ -159,11 +212,15 @@ impl u16 {
         Self = u16,
         ActualT = u16,
         SignedT = i16,
+        BITS = 16,
+        BITS_MINUS_ONE = 15,
+        MAX = 65535,
         swap_op = "0x1234",
         swapped = "0x3412",
         le_bytes = "[0x34, 0x12]",
         be_bytes = "[0x12, 0x34]",
         to_xe_bytes_doc = "",
+        bound_condition = "",
     }
 }
 
@@ -174,11 +231,15 @@ impl u32 {
         Self = u32,
         ActualT = u32,
         SignedT = i32,
+        BITS = 32,
+        BITS_MINUS_ONE = 31,
+        MAX = 4294967295,
         swap_op = "0x12345678",
         swapped = "0x78563412",
         le_bytes = "[0x78, 0x56, 0x34, 0x12]",
         be_bytes = "[0x12, 0x34, 0x56, 0x78]",
         to_xe_bytes_doc = "",
+        bound_condition = "",
     }
 }
 
@@ -189,11 +250,15 @@ impl u64 {
         Self = u64,
         ActualT = u64,
         SignedT = i64,
+        BITS = 64,
+        BITS_MINUS_ONE = 63,
+        MAX = 18446744073709551615,
         swap_op = "0x1234567890123456",
         swapped = "0x5634129078563412",
         le_bytes = "[0x56, 0x34, 0x12, 0x90, 0x78, 0x56, 0x34, 0x12]",
         be_bytes = "[0x12, 0x34, 0x56, 0x78, 0x90, 0x12, 0x23, 0x56]",
         to_xe_bytes_doc = "",
+        bound_condition = "",
     }
 }
 
@@ -204,6 +269,9 @@ impl u128 {
         Self = u128,
         ActualT = u128,
         SignedT = i128,
+        BITS = 128,
+        BITS_MINUS_ONE = 127,
+        MAX = 340282366920938463463374607431768211455,
         swap_op = "0x1234567890123456",
         swapped = "0x5634129078563412",
         le_bytes = "[0x12, 0x90, 0x78, 0x56, 0x34, 0x12, 0x90, 0x78, \
@@ -211,6 +279,7 @@ impl u128 {
         be_bytes = "[0x12, 0x34, 0x56, 0x78, 0x90, 0x12, 0x23, 0x56, \
             0x78, 0x90, 0x12, 0x34, 0x56, 0x78, 0x90, 0x12]",
         to_xe_bytes_doc = "",
+        bound_condition = "",
     }
 }
 
@@ -230,11 +299,15 @@ impl usize {
         Self = usize,
         ActualT = u32,
         SignedT = isize,
+        BITS = 32,
+        BITS_MINUS_ONE = 31,
+        MAX = 65535,
         swap_op = "0x12345678",
         swapped = "0x78563412",
         le_bytes = "[0x78, 0x56, 0x34, 0x12]",
         be_bytes = "[0x12, 0x34, 0x56, 0x78]",
         to_xe_bytes_doc = usize_isize_to_xe_bytes_doc!(),
+        bound_condition = " on 32-bit targets",
     }
 }
 

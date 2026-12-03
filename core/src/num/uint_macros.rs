@@ -4,12 +4,41 @@ macro_rules! uint_impl {
         ActualT = $ActualT:ident,
         SignedT = $SignedT:ident,
 
+        BITS = $BITS:literal,
+        BITS_MINUS_ONE = $BITS_MINUS_ONE:literal,
+        MAX = $MaxV:literal,
         swap_op = $swap_op:literal,
         swapped = $swapped:literal,
         le_bytes = $le_bytes:literal,
         be_bytes = $be_bytes:literal,
         to_xe_bytes_doc = $to_xe_bytes_doc:expr,
+        bound_condition = $bound_condition:literal,
     ) => {
+        //# 29
+        /// The smallest value that can be represented by this integer type.
+        ///
+        /// # Examples
+        ///
+        /// ```
+        #[doc = concat!("assert_eq!(", stringify!($SelfT), "::MIN, 0);")]
+        /// ```
+        #[stable(feature = "assoc_int_consts", since = "1.43.0")]
+        //# 37
+        pub const MIN: Self = 0;
+
+        //# 39
+        /// The largest value that can be represented by this integer type
+        #[doc = concat!("(2<sup>", $BITS, "</sup> &minus; 1", $bound_condition, ").")]
+        ///
+        /// # Examples
+        ///
+        /// ```
+        #[doc = concat!("assert_eq!(", stringify!($SelfT), "::MAX, ", stringify!($MaxV), ");")]
+        /// ```
+        #[stable(feature = "assoc_int_consts", since = "1.43.0")]
+        //# 48
+        pub const MAX: Self = !0;
+
         //# 451
         //# /// Reverses the byte order of the integer.
         ///
@@ -62,6 +91,49 @@ macro_rules! uint_impl {
             {
                 //self.swap_bytes()
                 Self::swap_bytes(self)
+            }
+        }
+
+        //# 617
+        /// Checked integer addition. Computes `self + rhs`, returning `None`
+        /// if overflow occurred.
+        ///
+        /// # Examples
+        ///
+        /// ```
+        #[doc = concat!(
+            "assert_eq!((", stringify!($SelfT), "::MAX - 2).checked_add(1), ",
+            "Some(", stringify!($SelfT), "::MAX - 1));"
+        )]
+        #[doc = concat!("assert_eq!((", stringify!($SelfT), "::MAX - 2).checked_add(3), None);")]
+        /// ```
+        #[stable(feature = "rust1", since = "1.0.0")]
+        #[rustc_const_stable(feature = "const_checked_int_methods", since = "1.47.0")]
+        #[must_use = "this returns the result of the operation, \
+                      without modifying the original"]
+        #[inline]
+        //# 634
+        pub const fn checked_add(self, rhs: Self) -> Option<Self> {
+            // This used to use `overflowing_add`, but that means it ends up being
+            // a `wrapping_add`, losing some optimization opportunities. Notably,
+            // phrasing it this way helps `.checked_add(1)` optimize to a check
+            // against `MAX` and a `add nuw`.
+            // Per <https://github.com/rust-lang/rust/pull/124114#issuecomment-2066173305>,
+            // LLVM is happy to re-form the intrinsic later if useful.
+
+            //# intrinsics::unlikely: a branch-prediction hint telling LLVM that overflow (true)
+            //# is the cold/rare path so LLVM lays out the happy path (Some(...)) fall-through
+            //# without taking a jump on the CPU.
+            //# LLVM places the machine instructions for the else (Some(...)) block immediately
+            //# after the conditional branch instruction in memory, so when no overflow occurs
+            //# (99.999% of the time), the CPU simply continues executing the very next
+            //# instruction in sequential order without flushing its instruction pipeline or
+            //# fetching from a distant jump address!
+            if intrinsics::unlikely(intrinsics::add_with_overflow(self, rhs).1) {
+                None
+            } else {
+                // SAFETY: Just checked it doesn't overflow
+                Some(unsafe { intrinsics::unchecked_add(self, rhs) })
             }
         }
 

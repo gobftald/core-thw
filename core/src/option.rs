@@ -55,6 +55,9 @@
 //# 580
 use crate::marker::Destruct;
 
+//# 582
+use crate::panicking::panic;
+
 //# 586
 /// The `Option` type. See [the module level documentation](self) for more.
 //# Tell the documentation search engine to look inside wrapper types like Option<T>
@@ -157,6 +160,60 @@ impl<T> Option<T> {
         match self {
             None => false,
             Some(x) => f(x),
+        }
+    }
+
+    //# 918
+    /// Returns the contained [`Some`] value, consuming the `self` value.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the value is a [`None`] with a custom panic message provided by
+    /// `msg`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// let x = Some("value");
+    /// assert_eq!(x.expect("fruits are healthy"), "value");
+    /// ```
+    ///
+    /// ```should_panic
+    /// let x: Option<&str> = None;
+    /// x.expect("fruits are healthy"); // panics with `fruits are healthy`
+    /// ```
+    ///
+    /// # Recommended Message Style
+    ///
+    /// We recommend that `expect` messages are used to describe the reason you
+    /// _expect_ the `Option` should be `Some`.
+    ///
+    /// ```should_panic
+    /// # let slice: &[u8] = &[];
+    /// let item = slice.get(0)
+    ///     .expect("slice should not be empty");
+    /// ```
+    ///
+    /// **Hint**: If you're having trouble remembering how to phrase expect
+    /// error messages remember to focus on the word "should" as in "env
+    /// variable should be set by blah" or "the given binary should be available
+    /// and executable by the current user".
+    ///
+    /// For more detail on expect message styles and the reasoning behind our
+    /// recommendation please refer to the section on ["Common Message
+    /// Styles"](../../std/error/index.html#common-message-styles) in the [`std::error`](../../std/error/index.html) module docs.
+    #[inline]
+    #[track_caller]
+    #[stable(feature = "rust1", since = "1.0.0")]
+    #[rustc_diagnostic_item = "option_expect"]
+    #[rustc_allow_const_fn_unstable(const_precise_live_drops)]
+    #[rustc_const_stable(feature = "const_option", since = "1.83.0")]
+    //# 962
+    //pub const fn expect(self, msg: &str) -> T {
+    pub const fn expect(self, msg: &'static str) -> T {
+        match self {
+            Some(val) => val,
+            None => expect_failed(msg),
         }
     }
 
@@ -269,6 +326,19 @@ impl<T> Option<T> {
         //# See comments above for '#[rustc_allow_const_fn_unstable(const_precise_live_drops)]'
     }
 //# 2028
+}
+
+//# 2172
+// This is a separate function to reduce the code size of .expect() itself.
+#[cfg_attr(not(feature = "panic_immediate_abort"), inline(never))]
+#[cfg_attr(feature = "panic_immediate_abort", inline)]
+#[cold]
+#[track_caller]
+//# 2177
+//const fn expect_failed(msg: &str) -> ! {
+const fn expect_failed(msg: &'static str) -> ! {
+    //panic_display(&msg)
+    panic(msg)
 }
 
 //# 2181

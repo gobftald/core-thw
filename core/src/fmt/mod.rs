@@ -9,6 +9,8 @@
 
 //# 0
 mod ufmt;
+#[stable(feature = "core_thw", since = "1.0.0")]
+pub use ufmt::{UDisplay, UWrite, Hex};
 
 //# 19
 mod rt;

@@ -8,10 +8,15 @@ pub mod rt;
 pub use rt::_start;
 
 pub mod uart;
-pub use uart::uart_puts;
+pub use uart::{uart_puts, uart_putc};
 
 //# using my custom ufmt module
-use core::fmt::ufmt::{UDisplay, UWrite};
+pub use core::fmt::{UDisplay, UWrite, Hex};
+
+//# making prelude which test programs (in src/bin) will import
+pub mod prelude {
+    pub use crate::{print, println, Hex};
+}
 
 pub struct UartWriter;
 
@@ -19,25 +24,28 @@ impl UWrite for UartWriter {
     fn write_str(&mut self, s: &str) {
         crate::uart_puts(s);
     }
+
+    fn write_byte(&mut self, b: u8) {
+        crate::uart_putc(b);
+    }
 }
 
 #[macro_export]
-macro_rules! uart_print {
+macro_rules! print {
     ($($arg:expr),+ $(,)?) => {{
-        let mut w = $crate::UartWriter;
         $(
-            $crate::UDisplay::fmt(&$arg, &mut w);
+            $crate::UDisplay::fmt(&$arg, &mut $crate::UartWriter);
         )+
     }};
 }
 
 #[macro_export]
-macro_rules! uart_println {
+macro_rules! println {
     () => {{
-        crate::uart_puts("\n");
+        $crate::UWrite::write_byte(&mut $crate::UartWriter, b'\n');
     }};
     ($($arg:expr),+ $(,)?) => {{
-        $crate::uart_print!($($arg),+);
-        crate::uart_puts("\n");
+        $crate::print!($($arg),+);
+        $crate::UWrite::write_byte(&mut $crate::UartWriter, b'\n');
     }};
 }

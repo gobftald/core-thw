@@ -120,6 +120,55 @@ pub const unsafe fn assume(b: bool) {
     }
 }
 
+//# 404
+/// Hints to the compiler that current code path is cold.
+///
+/// Note that, unlike most intrinsics, this is safe to call;
+/// it does not require an `unsafe` block.
+/// Therefore, implementations must not require the user to uphold
+/// any safety invariants.
+///
+/// This intrinsic does not have a stable counterpart.
+#[unstable(feature = "core_intrinsics", issue = "none")]
+#[rustc_intrinsic]
+#[rustc_nounwind]
+#[miri::intrinsic_fallback_is_spec]
+#[cold]
+//# 417
+pub const fn cold_path() {}
+
+//# 442
+/// Hints to the compiler that branch condition is likely to be false.
+/// Returns the value passed to it.
+///
+/// Any use other than with `if` statements will probably not have an effect.
+///
+/// Note that, unlike most intrinsics, this is safe to call;
+/// it does not require an `unsafe` block.
+/// Therefore, implementations must not require the user to uphold
+/// any safety invariants.
+///
+/// This intrinsic does not have a stable counterpart.
+#[unstable(feature = "core_intrinsics", issue = "none")]
+#[rustc_nounwind]
+#[inline(always)]
+//# intrinsics::unlikely: a branch-prediction hint telling LLVM that overflow (true)
+//# is the cold/rare path so LLVM lays out the happy path (Some(...)) fall-through
+//# without taking a jump on the CPU.
+//# LLVM places the machine instructions for the else (Some(...)) block immediately
+//# after the conditional branch instruction in memory, so when no overflow occurs
+//# (99.999% of the time), the CPU simply continues executing the very next
+//# instruction in sequential order without flushing its instruction pipeline or
+//# fetching from a distant jump address!
+pub const fn unlikely(b: bool) -> bool {
+    if b {
+        cold_path();
+        true
+    } else {
+        false
+    }
+}
+
 //# 546
 /// Reinterprets the bits of a value of one type as another type.
 ///
@@ -530,6 +579,52 @@ pub const fn bswap<T: Copy>(x: T) -> T;
 //# 1827
 pub const fn three_way_compare<T: Copy>(lhs: T, rhss: T) -> crate::cmp::Ordering;
 
+//# 1849
+/// Performs checked integer addition.
+///
+/// Note that, unlike most intrinsics, this is safe to call;
+/// it does not require an `unsafe` block.
+/// Therefore, implementations must not require the user to uphold
+/// any safety invariants.
+///
+/// The stabilized versions of this intrinsic are available on the integer
+/// primitives via the `overflowing_add` method. For example,
+/// [`u32::overflowing_add`]
+#[rustc_intrinsic_const_stable_indirect]
+#[rustc_nounwind]
+#[rustc_intrinsic]
+//# 1862
+pub const fn add_with_overflow<T: Copy>(x: T, y: T) -> (T, bool);
+
+//# 1864
+/// Performs checked integer subtraction
+///
+/// Note that, unlike most intrinsics, this is safe to call;
+/// it does not require an `unsafe` block.
+/// Therefore, implementations must not require the user to uphold
+/// any safety invariants.
+///
+/// The stabilized versions of this intrinsic are available on the integer
+/// primitives via the `overflowing_sub` method. For example,
+/// [`u32::overflowing_sub`]
+#[rustc_intrinsic_const_stable_indirect]
+#[rustc_nounwind]
+#[rustc_intrinsic]
+//# 1877
+pub const fn sub_with_overflow<T: Copy>(x: T, y: T) -> (T, bool);
+
+//# 1973
+/// Returns the result of an unchecked addition, resulting in
+/// undefined behavior when `x + y > T::MAX` or `x + y < T::MIN`.
+///
+/// The stable counterpart of this intrinsic is `unchecked_add` on the various
+/// integer types, such as [`u16::unchecked_add`] and [`i64::unchecked_add`].
+#[rustc_intrinsic_const_stable_indirect]
+#[rustc_nounwind]
+#[rustc_intrinsic]
+//# 1981
+pub const unsafe fn unchecked_add<T: Copy>(x: T, y: T) -> T;
+
 //# 1983
 /// Returns the result of an unchecked subtraction, resulting in
 /// undefined behavior when `x - y > T::MAX` or `x - y < T::MIN`.
@@ -541,6 +636,23 @@ pub const fn three_way_compare<T: Copy>(lhs: T, rhss: T) -> crate::cmp::Ordering
 #[rustc_intrinsic]
 //# 2001
 pub const unsafe fn unchecked_sub<T: Copy>(x: T, y: T) -> T;
+
+//# 2033
+/// Returns (a + b) mod 2<sup>N</sup>, where N is the width of T in bits.
+///
+/// Note that, unlike most intrinsics, this is safe to call;
+/// it does not require an `unsafe` block.
+/// Therefore, implementations must not require the user to uphold
+/// any safety invariants.
+///
+/// The stabilized versions of this intrinsic are available on the integer
+/// primitives via the `wrapping_add` method. For example,
+/// [`u32::wrapping_add`]
+#[rustc_intrinsic_const_stable_indirect]
+#[rustc_nounwind]
+#[rustc_intrinsic]
+//# 2046
+pub const fn wrapping_add<T: Copy>(a: T, b: T) -> T;
 
 //# 2047
 /// Returns (a - b) mod 2<sup>N</sup>, where N is the width of T in bits.
@@ -558,6 +670,41 @@ pub const unsafe fn unchecked_sub<T: Copy>(x: T, y: T) -> T;
 #[rustc_intrinsic]
 //# 2060
 pub const fn wrapping_sub<T: Copy>(a: T, b: T) -> T;
+
+//# 2160
+/// This is an implementation detail of [`crate::ptr::read`] and should
+/// not be used anywhere else.  See its comments for why this exists.
+///
+/// This intrinsic can *only* be called where the pointer is a local without
+/// projections (`read_via_copy(ptr)`, not `read_via_copy(*ptr)`) so that it
+/// trivially obeys runtime-MIR rules about derefs in operands.
+//# 'local without projections' means a bare local variable (let ptr: *const T = ...;
+//# read_via_copy(ptr)), with no field accesses (.field), indexing ([i]), or
+//# dereferences (*) attached to the argument expression itself.
+//#
+//# Because rustc lowers read_via_copy(arg) by wrapping arg in a dereference (*arg).
+//# If arg were already *ptr (or foo.ptr), lowering would produce **ptr or *(foo.ptr) —
+//# a nested projection after a deref, which is illegal in runtime MIR (where every
+//# deref must be the only projection on a local temporary)!
+#[rustc_intrinsic_const_stable_indirect]
+#[rustc_nounwind]
+#[rustc_intrinsic]
+//# 2169
+pub const unsafe fn read_via_copy<T>(ptr: *const T) -> T;
+
+//# 2171
+/// This is an implementation detail of [`crate::ptr::write`] and should
+/// not be used anywhere else.  See its comments for why this exists.
+///
+/// This intrinsic can *only* be called where the pointer is a local without
+/// projections (`write_via_move(ptr, x)`, not `write_via_move(*ptr, x)`) so
+/// that it trivially obeys runtime-MIR rules about derefs in operands.
+//# see comments in 'fn read_via_copy' above
+#[rustc_intrinsic_const_stable_indirect]
+#[rustc_nounwind]
+#[rustc_intrinsic]
+//# 2180
+pub const unsafe fn write_via_move<T>(ptr: *mut T, value: T);
 
 //# 2182
 /// Returns the value of the discriminant for the variant in 'v';
