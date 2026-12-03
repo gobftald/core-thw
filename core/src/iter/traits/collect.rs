@@ -158,3 +158,18 @@ pub trait IntoIterator {
     //# 310
     fn into_iter(self) -> Self::IntoIter;
 }
+
+//# 313
+#[stable(feature = "rust1", since = "1.0.0")]
+//# it is the most important blanlet implemenatation for iterators
+//# 314
+impl<I: Iterator> IntoIterator for I {
+    type Item = I::Item;
+    type IntoIter = I;
+
+    #[inline]
+    //# 319
+    fn into_iter(self) -> I {
+        self
+    }
+}

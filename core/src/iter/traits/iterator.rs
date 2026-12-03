@@ -1,3 +1,6 @@
+use super::super::Rev;
+
+//# 14
 /// A trait for dealing with iterators.
 ///
 /// This is the main iterator trait. For more about the concept of iterators
@@ -25,6 +28,7 @@
 #[lang = "iterator"]
 #[rustc_diagnostic_item = "Iterator"]
 #[must_use = "iterators are lazy and do nothing unless consumed"]
+//# 39
 pub trait Iterator {
     /// The type of the elements being iterated over.
     #[rustc_diagnostic_item = "IteratorItem"]
@@ -61,5 +65,39 @@ pub trait Iterator {
     /// ```
     #[lang = "next"]
     #[stable(feature = "rust1", since = "1.0.0")]
+    //# 75
     fn next(&mut self) -> Option<Self::Item>;
+
+    //# 3326
+    /// Reverses an iterator's direction.
+    ///
+    /// Usually, iterators iterate from left to right. After using `rev()`,
+    /// an iterator will instead iterate from right to left.
+    ///
+    /// This is only possible if the iterator has an end, so `rev()` only
+    /// works on [`DoubleEndedIterator`]s.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// let a = [1, 2, 3];
+    ///
+    /// let mut iter = a.into_iter().rev();
+    ///
+    /// assert_eq!(iter.next(), Some(3));
+    /// assert_eq!(iter.next(), Some(2));
+    /// assert_eq!(iter.next(), Some(1));
+    ///
+    /// assert_eq!(iter.next(), None);
+    /// ```
+    #[inline]
+    #[doc(alias = "reverse")]
+    #[stable(feature = "rust1", since = "1.0.0")]
+    //# 2250
+    fn rev(self) -> Rev<Self>
+    where
+        Self: Sized + DoubleEndedIterator,
+    {
+        Rev::new(self)
+    }
 }

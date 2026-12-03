@@ -20,9 +20,6 @@ pub fn uart_putc(byte: u8) {
 
 pub fn uart_puts(s: &str) {
     for &b in s.as_bytes() {
-        if b == b'\n' {
-            uart_putc(b'\r');
-        }
         uart_putc(b);
     }
 }

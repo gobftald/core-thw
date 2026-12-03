@@ -1,6 +1,10 @@
+
+#[stable(feature = "core_thw", since = "1.0.0")]
 pub trait UWrite {
+    #[stable(feature = "core_thw", since = "1.0.0")]
     fn write_str(&mut self, s: &str);
 
+    #[stable(feature = "core_thw", since = "1.0.0")]
     fn write_byte(&mut self, b: u8) {
         let buf = [b];
         // SAFETY: callers only pass valid single-byte ASCII to `write_byte`
@@ -10,11 +14,14 @@ pub trait UWrite {
     }
 }
 
+#[stable(feature = "core_thw", since = "1.0.0")]
 pub trait UDisplay {
+    #[stable(feature = "core_thw", since = "1.0.0")]
     fn fmt<W: UWrite>(&self, w: &mut W);
 }
 
 // Strings
+#[stable(feature = "core_thw", since = "1.0.0")]
 impl UDisplay for &str {
     fn fmt<W: UWrite>(&self, w: &mut W) {
         w.write_str(self);
@@ -22,6 +29,7 @@ impl UDisplay for &str {
 }
 
 // References
+#[stable(feature = "core_thw", since = "1.0.0")]
 impl<T: UDisplay> UDisplay for &T {
     fn fmt<W: UWrite>(&self, w: &mut W) {
         (*self).fmt(w);
@@ -29,6 +37,7 @@ impl<T: UDisplay> UDisplay for &T {
 }
 
 // Boolean
+#[stable(feature = "core_thw", since = "1.0.0")]
 impl UDisplay for bool {
     fn fmt<W: UWrite>(&self, w: &mut W) {
         w.write_str(if *self { "true" } else { "false" });
@@ -36,6 +45,7 @@ impl UDisplay for bool {
 }
 
 // Only for ASCII 'char'
+#[stable(feature = "core_thw", since = "1.0.0")]
 impl UDisplay for char {
     #[inline]
     fn fmt<W: UWrite>(&self, w: &mut W) {
@@ -44,6 +54,7 @@ impl UDisplay for char {
 }
 
 // Slices (`&[T]` -> `[a, b, c]`)
+#[stable(feature = "core_thw", since = "1.0.0")]
 impl<T: UDisplay> UDisplay for &[T] {
     fn fmt<W: UWrite>(&self, w: &mut W) {
         w.write_byte(b'[');
@@ -60,6 +71,7 @@ impl<T: UDisplay> UDisplay for &[T] {
 }
 
 // Integers & Hex
+#[stable(feature = "core_thw", since = "1.0.0")]
 impl UDisplay for u32 {
     fn fmt<W: UWrite>(&self, w: &mut W) {
         //# u32 can NEVER be bigger than 10 digits - (u32::MAX = 2^32 - 1) is 4,294,967,295
@@ -79,12 +91,14 @@ impl UDisplay for u32 {
     }
 }
 
+#[stable(feature = "core_thw", since = "1.0.0")]
 impl UDisplay for usize {
     fn fmt<W: UWrite>(&self, w: &mut W) {
         (*self as u32).fmt(w);
     }
 }
 
+#[stable(feature = "core_thw", since = "1.0.0")]
 impl UDisplay for i32 {
     fn fmt<W: UWrite>(&self, w: &mut W) {
         if *self < 0 {
@@ -94,8 +108,10 @@ impl UDisplay for i32 {
     }
 }
 
+#[stable(feature = "core_thw", since = "1.0.0")]
 pub struct Hex(pub u32);
 
+#[stable(feature = "core_thw", since = "1.0.0")]
 impl UDisplay for Hex {
     fn fmt<W: UWrite>(&self, w: &mut W) {
         const HEX: &[u8; 16] = b"0123456789abcdef";
@@ -137,6 +153,7 @@ fn fmt_float<W: UWrite>(mut val: f64, w: &mut W) {
     }
 }
 
+#[stable(feature = "core_thw", since = "1.0.0")]
 impl UDisplay for f32 {
     #[inline]
     fn fmt<W: UWrite>(&self, w: &mut W) {
@@ -144,6 +161,7 @@ impl UDisplay for f32 {
     }
 }
 
+#[stable(feature = "core_thw", since = "1.0.0")]
 impl UDisplay for f64 {
     #[inline]
     fn fmt<W: UWrite>(&self, w: &mut W) {

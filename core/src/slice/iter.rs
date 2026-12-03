@@ -104,6 +104,7 @@ impl<'a, T> Iter<'a, T>  {
     #[inline]
     pub(super) const fn new(slice: &'a [T]) -> Self {
         let len = slice.len();
+        //# from ref gives NonNull<[T]>, so we need cast NonNull<T>
         let ptr: NonNull<T> = NonNull::from_ref(slice).cast();
         // SAFETY: Similar to `IterMut::new`.
         unsafe {
