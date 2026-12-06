@@ -25,7 +25,7 @@
 /// ```
 #[lang = "Range"]
 #[doc(alias = "..")]
-#[derive(Clone, /*Default,*/ PartialEq, Eq, Hash)] // not Copy -- see #27186
+#[derive(Clone, Default, PartialEq, Eq, Hash)] // not Copy -- see #27186
 #[stable(feature = "rust1", since = "1.0.0")]
 //# 80
 pub struct Range<Idx> {

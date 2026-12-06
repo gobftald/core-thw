@@ -71,6 +71,7 @@
 #![feature(decl_macro)]         //# triggered first in by #[derive(...)] at 'enum Option' in option module
 #![feature(derive_const)]       //# triggered first in by #[derive_cost(...)] at 'enum Option' in option module
 #![feature(doc_notable_trait)]  //# triggered first in by 'trait Iterator' in iter/traits/iterator submodule
+#![feature(extern_types)]       //# triggered first in by 'type VTable' in ptr/metadata submodules
 #![feature(f16)]
 #![feature(f128)]               //# triggered first by 'marker_impls! { Copy for f16 and f128 }
 #![feature(optimize_attribute)] //# triggered first by 'fn panic_bounds_check' in panicking module
@@ -92,6 +93,7 @@
 #![feature(rustdoc_internals)]  //# triggered first by #[doc(search_unbox)]
 #![feature(staged_api)]         //# w/o -> 'stability attributes may not be used outside of the standard library'
                                 //# but it needs to maintain all such attributes in standard core
+#![feature(trait_alias)]        //# triggered first by 'trait Thin' in ptr/metadata submodule
 #![feature(unboxed_closures)]   //# triggered first by 'pub const trait FnOnce<Args: Tuple>' in function
                                 //# module
 
@@ -165,6 +167,12 @@ pub mod error;
 //# 295
 pub mod marker;
 pub mod ops;
+
+//# 298
+/* Core types and methods on primitives */
+
+//# 301
+pub mod array;
 
 //# 313
 pub mod iter;

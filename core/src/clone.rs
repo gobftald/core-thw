@@ -147,7 +147,7 @@ pub macro Clone($item:item) {
 //
 // These structs should never appear in user code.
 #[doc(hidden)]
-//# Suppresses rustc's missing_debug_implementations lint—a crate-wide policy
+//# Suppresses rustc's missing_debug_implementations lint — a crate-wide policy
 //# lint enabled in factory core (#![warn(missing_debug_implementations)]) that
 //# warns whenever a pub struct, enum, or union does not implement core::fmt::Debug.
 #[allow(missing_debug_implementations)]

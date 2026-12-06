@@ -8,11 +8,9 @@
 #![no_std]
 #![no_main]
 
-// 'use path as _;' only suppresses the unused_imports warning for traits 
-#[allow(unused_imports)]
-// Pulls _start and qemu_exit from core-test/src/lib.rs into the linked binary
-// Pulls all commonly used stuffs as well defined in prelude
-use core_test::{_start as _, prelude::*};
+// Pulls all commonly used stuffs
+use core_test::prelude::*;
+
 
 #[unsafe(no_mangle)]
 //# no '-> !' if we want to use SIFIVE_TEST_ADDR
@@ -20,6 +18,26 @@ pub extern "C" fn main() -> i32 {
     let nums: &[u32] = &[10, 20, 30];
     println!("nums = ", nums, ", hex = ", Hex(0x1000_0000));
     println!("float = ", 3.14159f32, ", flag = ", true, ", ch = ", 'a');
+
+    // test #[derive(Debug)] with Option
+    println!("Some = ", Some(5));
+
+    // test ptr format
+    println!("a ptr = ", &5 as *const i32);
+
+    #[derive(Debug)]
+    #[allow(dead_code)]
+    struct S {
+        one: u32,
+        two: &'static str,
+    }
+    let s = S { one: 5, two: "haho" };
+
+    #[derive(Debug)]
+    #[allow(dead_code)]
+    struct P(u32);
+    let p = P(5);
+    println!("p = ", &p);
 
     0
 }

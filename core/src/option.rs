@@ -80,7 +80,7 @@ use crate::panicking::panic;
 //# So #[derive(Hash)] injects let discr = core::intrinsics::discriminant_value(self) — which
 //# evaluates to an isize — and immediately calls Hash::hash(&discr, state). Without
 //# impl Hash for isize, rustc doesn't know how to feed that enum tag into the Hasher.
-#[derive(Copy, /*Debug,*/ Hash)]
+#[derive(Copy, Debug, Hash)]
 #[derive_const(Eq)]
 #[rustc_diagnostic_item = "Option"]
 #[lang = "Option"]

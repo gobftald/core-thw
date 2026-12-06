@@ -728,6 +728,14 @@ pub const unsafe fn write_via_move<T>(ptr: *mut T, value: T);
 //# 2194
 pub const fn discriminant_value<T>(v: &T) -> <T as DiscriminantKind>::Discriminant;
 
+//# 2237
+/// See documentation of `<*const T>::offset_from_unsigned` for details.
+#[rustc_nounwind]
+#[rustc_intrinsic]
+#[rustc_intrinsic_const_stable_indirect]
+//# 2241
+pub const unsafe fn ptr_offset_from_unsigned<T>(ptr: *const T, base: *const T) -> usize;
+
 //# 2728
 /// The size of a type in bytes.
 ///

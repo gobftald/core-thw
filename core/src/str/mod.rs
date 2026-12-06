@@ -22,6 +22,56 @@ pub use converts::from_utf8_unchecked_mut;
 
 //# 118
 impl str {
+    //# 118
+    /// Returns the length of `self`.
+    ///
+    /// This length is in bytes, not [`char`]s or graphemes. In other words,
+    /// it might not be what a human considers the length of the string.
+    ///
+    /// [`char`]: prim@char
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// let len = "foo".len();
+    /// assert_eq!(3, len);
+    ///
+    /// assert_eq!("ƒoo".len(), 4); // fancy f!
+    /// assert_eq!("ƒoo".chars().count(), 3);
+    /// ```
+    #[stable(feature = "rust1", since = "1.0.0")]
+    #[rustc_const_stable(feature = "const_str_len", since = "1.39.0")]
+    #[rustc_diagnostic_item = "str_len"]
+    #[rustc_no_implicit_autorefs]
+    #[must_use]
+    #[inline]
+    //# 141
+    pub const fn len(&self) -> usize {
+        self.as_bytes().len()
+    }
+
+    //# 145
+    /// Returns `true` if `self` has a length of zero bytes.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// let s = "";
+    /// assert!(s.is_empty());
+    ///
+    /// let s = "not empty";
+    /// assert!(!s.is_empty());
+    /// ```
+    #[stable(feature = "rust1", since = "1.0.0")]
+    #[rustc_const_stable(feature = "const_str_is_empty", since = "1.39.0")]
+    #[rustc_no_implicit_autorefs]
+    #[must_use]
+    #[inline]
+    //# 161
+    pub const fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
     //# 276
     /// Converts a slice of bytes to a string slice without checking
     /// that the string contains valid UTF-8.

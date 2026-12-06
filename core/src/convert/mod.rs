@@ -38,6 +38,7 @@
 
 //# 38
 use crate::error::Error;
+use crate::fmt;
 
 //# 43
 mod num;
@@ -461,6 +462,22 @@ pub enum Infallible {}
 //# 934
 impl const Clone for Infallible {
     fn clone(&self) -> Infallible {
+        match *self {}
+    }
+}
+
+//# 940
+#[stable(feature = "convert_infallible", since = "1.34.0")]
+impl fmt::Debug for Infallible {
+    fn fmt(&self, _: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match *self {}
+    }
+}
+
+//# 947
+#[stable(feature = "convert_infallible", since = "1.34.0")]
+impl fmt::Display for Infallible {
+    fn fmt(&self, _: &mut fmt::Formatter<'_>) -> fmt::Result {
         match *self {}
     }
 }

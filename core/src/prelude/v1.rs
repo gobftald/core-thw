@@ -67,6 +67,10 @@ pub use crate::option::Option::{self, None, Some};
 
 //# 52
 // Re-exported built-in macros
+//# 53
+#[stable(feature = "builtin_macro_prelude", since = "1.38.0")]
+#[doc(no_inline)]
+pub use crate::fmt::macros::Debug;
 //# 56
 #[stable(feature = "builtin_macro_prelude", since = "1.38.0")]
 #[doc(no_inline)]

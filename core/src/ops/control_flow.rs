@@ -82,7 +82,7 @@
 #[must_use]
 // ControlFlow should not implement PartialOrd or Ord, per RFC 3058:
 // https://rust-lang.github.io/rfcs/3058-try-trait-v2.html#traits-for-controlflow
-#[derive(Copy, /*Debug,*/ Hash)]
+#[derive(Copy, Debug, Hash)]
 //# #[derive_const(PartialEq)] on an enum with multiple variants (Continue and Break)
 //# generates a discriminant-comparison fallback branch that calls
 //# $crate::intrinsics::unreachable() — so you just need to declare

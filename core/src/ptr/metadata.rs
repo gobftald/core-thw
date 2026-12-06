@@ -1,11 +1,12 @@
 #![unstable(feature = "ptr_metadata", issue = "81513")]
 
 //# 4
-use crate::hash::Hash;
-use crate::intrinsics::ptr_metadata;
+use crate::hash::{Hash, Hasher};
+use crate::intrinsics::{aggregate_raw_ptr, ptr_metadata};
 
 //# 6
 use crate::marker::{Freeze, PointeeSized};
+use crate::ptr::NonNull;
 
 //# 9
 /// Provides the pointer metadata type of any pointed-to type.
@@ -69,6 +70,25 @@ pub trait Pointee: PointeeSized {
     type Metadata: /*fmt::Debug +*/ Copy + Send + Sync + Ord + Hash + Unpin + Freeze;
 }
 
+//# 69
+/// Pointers to types implementing this trait alias are “thin”.
+///
+/// This includes statically-`Sized` types and `extern` types.
+///
+/// # Example
+///
+/// ```rust
+/// #![feature(ptr_metadata)]
+///
+/// fn this_never_panics<T: std::ptr::Thin>() {
+///     assert_eq!(size_of::<&T>(), size_of::<usize>())
+/// }
+/// ```
+#[unstable(feature = "ptr_metadata", issue = "81513")]
+// NOTE: don’t stabilize this before trait aliases are stable in the language?
+//# 84
+pub trait Thin = Pointee<Metadata = ()> + PointeeSized;
+
 //# 86
 /// Extracts the metadata component of a pointer.
 ///
@@ -86,4 +106,148 @@ pub trait Pointee: PointeeSized {
 //# 99
 pub const fn metadata<T: PointeeSized>(ptr: *const T) -> <T as Pointee>::Metadata {
     ptr_metadata(ptr)
+}
+
+//# 103
+/// Forms a (possibly-wide) raw pointer from a data pointer and metadata.
+///
+/// This function is safe but the returned pointer is not necessarily safe to dereference.
+/// For slices, see the documentation of [`slice::from_raw_parts`] for safety requirements.
+/// For trait objects, the metadata must come from a pointer to the same underlying erased type.
+///
+/// If you are attempting to deconstruct a DST in a generic context to be reconstructed later,
+/// a thin pointer can always be obtained by casting `*const T` to `*const ()`.
+///
+/// [`slice::from_raw_parts`]: crate::slice::from_raw_parts
+#[unstable(feature = "ptr_metadata", issue = "81513")]
+#[inline]
+//# 115
+pub const fn from_raw_parts<T: PointeeSized>(
+    data_pointer: *const impl Thin,
+    metadata: <T as Pointee>::Metadata,
+) -> *const T {
+    aggregate_raw_ptr(data_pointer, metadata)
+}
+
+//# 135
+/// The metadata for a `Dyn = dyn SomeTrait` trait object type.
+///
+/// It is a pointer to a vtable (virtual call table)
+/// that represents all the necessary information
+/// to manipulate the concrete type stored inside a trait object.
+/// The vtable notably contains:
+///
+/// * type size
+/// * type alignment
+/// * a pointer to the type’s `drop_in_place` impl (may be a no-op for plain-old-data)
+/// * pointers to all the methods for the type’s implementation of the trait
+///
+/// Note that the first three are special because they’re necessary to allocate, drop,
+/// and deallocate any trait object.
+///
+/// It is possible to name this struct with a type parameter that is not a `dyn` trait object
+/// (for example `DynMetadata<u64>`) but not to obtain a meaningful value of that struct.
+///
+/// Note that while this type implements `PartialEq`, comparing vtable pointers is unreliable:
+/// pointers to vtables of the same type for the same trait can compare inequal (because vtables are
+/// duplicated in multiple codegen units), and pointers to vtables of *different* types/traits can
+/// compare equal (since identical vtables can be deduplicated within a codegen unit).
+#[lang = "dyn_metadata"]
+//# Because DynMetadata wraps NonNull<()> (_vtable_ptr: NonNull<()>), rustc automatically knows
+//# that the vtable pointer inside e.g. a '&mut dyn Trait' is non-null — giving
+//# Option<&mut dyn Write> the exact same 8-byte niche optimization as Option<&mut u32>!
+//# 158
+pub struct DynMetadata<Dyn: PointeeSized> {
+    _vtable_ptr: NonNull<VTable>,
+    _phantom: crate::marker::PhantomData<Dyn>,
+}
+
+//# 163
+unsafe extern "C" {
+    /// Opaque type for accessing vtables.
+    ///
+    /// Private implementation detail of `DynMetadata::size_of` etc.
+    /// There is conceptually not actually any Abstract Machine memory behind this pointer.
+    type VTable;
+}
+
+//# 171
+impl<Dyn: PointeeSized> DynMetadata<Dyn>  {
+    //# 172
+    /// When `DynMetadata` appears as the metadata field of a wide pointer, the rustc_middle layout
+    /// computation does magic and the resulting layout is *not* a `FieldsShape::Aggregate`, instead
+    /// it is a `FieldsShape::Primitive`. This means that the same type can have different layout
+    /// depending on whether it appears as the metadata field of a wide pointer or as a stand-alone
+    /// type, which understandably confuses codegen and leads to ICEs when trying to project to a
+    /// field of `DynMetadata`. To work around that issue, we use `transmute` instead of using a
+    /// field projection.
+    #[inline]
+    //# 180
+    fn vtable_ptr(self) -> *const VTable {
+        // SAFETY: this layout assumption is hard-coded into the compiler.
+        // If it's somehow not a size match, the transmute will error.
+        unsafe { crate::mem::transmute::<Self, *const VTable>(self) }
+    }
+}
+
+//# 212
+unsafe impl<Dyn: PointeeSized> Send for DynMetadata<Dyn> {}
+unsafe impl<Dyn: PointeeSized> Sync for DynMetadata<Dyn> {}
+
+//# 221
+// Manual impls needed to avoid `Dyn: $Trait` bounds.
+
+//# 223
+impl<Dyn: PointeeSized> Unpin for DynMetadata<Dyn> {}
+
+//# 225
+impl<Dyn: PointeeSized> Copy for DynMetadata<Dyn> {}
+
+//# 227
+impl<Dyn: PointeeSized> Clone for DynMetadata<Dyn> {
+    #[inline]
+    //# 229
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+//# 234
+impl<Dyn: PointeeSized> Eq for DynMetadata<Dyn> {}
+
+//# 236
+impl<Dyn: PointeeSized> PartialEq for DynMetadata<Dyn> {
+    #[inline]
+    //# 238
+    fn eq(&self, other: &Self) -> bool {
+        crate::ptr::eq::<VTable>(self.vtable_ptr(), other.vtable_ptr())
+    }
+}
+
+//# 243
+impl<Dyn: PointeeSized> Ord for DynMetadata<Dyn> {
+    #[inline]
+    #[allow(ambiguous_wide_pointer_comparisons)]
+    //# 246
+    fn cmp(&self, other: &Self) -> crate::cmp::Ordering {
+        <*const VTable>::cmp(&self.vtable_ptr(), &other.vtable_ptr())
+    }
+}
+
+//# 251
+impl<Dyn: PointeeSized> PartialOrd for DynMetadata<Dyn> {
+    #[inline]
+    //# 253
+    fn partial_cmp(&self, other: &Self) -> Option<crate::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+//# 258
+impl<Dyn: PointeeSized> Hash for DynMetadata<Dyn> {
+    #[inline]
+    //# 260
+    fn hash<H: Hasher>(&self, hasher: &mut H) {
+        crate::ptr::hash::<VTable, _>(self.vtable_ptr(), hasher)
+    }
 }

@@ -5,9 +5,9 @@
       "name": "Debug RISC-V (QEMU + CodeLLDB)",
       "type": "lldb",
       "request": "launch",
-      "program": "${workspaceFolder}/target/riscv32imc-unknown-none-elf/release/option",
+      "program": "${workspaceFolder}/target/riscv32imc-unknown-none-elf/debug/option",
       "targetCreateCommands": [
-        "target create ${workspaceFolder}/target/riscv32imc-unknown-none-elf/release/option"
+        "target create ${workspaceFolder}/target/riscv32imc-unknown-none-elf/debug/option"
       ],
       "processCreateCommands": [
         "gdb-remote 1234",

@@ -13,10 +13,15 @@ use crate::ptr;
 //# 38
 pub(crate) mod index;
 mod iter;
+mod raw;
 
 //# 61
 #[stable(feature = "rust1", since = "1.0.0")]
 pub use iter::{Iter, IterMut};
+
+//# 75
+#[stable(feature = "rust1", since = "1.0.0")]
+pub use raw::from_raw_parts;
 
 //# 99
 impl<T> [T] {

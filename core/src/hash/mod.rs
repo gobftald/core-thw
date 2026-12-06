@@ -210,7 +210,6 @@ pub trait Hash: marker::PointeeSized {
     fn hash<H: Hasher>(&self, state: &mut H);
 
     //# 201
-    /*
     /// Feeds a slice of this type into the given [`Hasher`].
     ///
     /// This method is meant as a convenience, but its implementation is
@@ -254,7 +253,6 @@ pub trait Hash: marker::PointeeSized {
             piece.hash(state)
         }
     }
-    */
 //# 243
 }
 
@@ -727,6 +725,7 @@ mod impls {
         )*}
     }
 
+    //# 829
     impl_write! {
         (u8, write_u8),
         (u16, write_u16),
@@ -740,5 +739,90 @@ mod impls {
         (isize, write_isize),
         (u128, write_u128),
         (i128, write_i128),
+    }
+
+    //# 844
+    #[stable(feature = "rust1", since = "1.0.0")]
+    impl Hash for bool {
+        #[inline]
+        //# 847
+        fn hash<H: Hasher>(&self, state: &mut H) {
+            state.write_u8(*self as u8)
+        }
+    }
+
+    //# 852
+    #[stable(feature = "rust1", since = "1.0.0")]
+    impl Hash for char {
+        #[inline]
+        //# 863
+        fn hash<H: Hasher>(&self, state: &mut H) {
+            state.write_u32(*self as u32)
+        }
+    }
+
+    //# 868
+    #[stable(feature = "never_hash", since = "1.29.0")]
+    impl Hash for ! {
+        #[inline]
+        //# 871
+        fn hash<H: Hasher>(&self, _: &mut H) {
+            *self
+        }
+    }
+
+    //# 929
+    #[stable(feature = "rust1", since = "1.0.0")]
+    impl<T: Hash> Hash for [T] {
+        #[inline]
+        //# 932
+        fn hash<H: Hasher>(&self, state: &mut H) {
+            state.write_length_prefix(self.len());
+            Hash::hash_slice(self, state)
+        }
+    }
+
+    //# 938
+    #[stable(feature = "rust1", since = "1.0.0")]
+    impl<T: ?Sized + marker::PointeeSized + Hash> Hash for &T {
+        #[inline]
+        //# 941
+        fn hash<H: Hasher>(&self, state: &mut H) {
+            (**self).hash(state);
+        }
+    }
+
+    //# 946
+    #[stable(feature = "rust1", since = "1.0.0")]
+    impl<T: ?Sized + marker::PointeeSized + Hash> Hash for &mut T {
+        #[inline]
+        //# 949
+        fn hash<H: Hasher>(&self, state: &mut H) {
+            (**self).hash(state);
+        }
+    }
+
+    //# 954
+    #[stable(feature = "rust1", since = "1.0.0")]
+    impl<T: ?Sized + marker::PointeeSized> Hash for *const T {
+        #[inline]
+        //# 957
+        fn hash<H: Hasher>(&self, state: &mut H) {
+            let (address, metadata) = self.to_raw_parts();
+            state.write_usize(address.addr());
+            metadata.hash(state);
+        }
+    }
+
+    //# 964
+    #[stable(feature = "rust1", since = "1.0.0")]
+    //# 965
+    impl<T: ?Sized + marker::PointeeSized> Hash for *mut T {
+        #[inline]
+        fn hash<H: Hasher>(&self, state: &mut H) {
+            let (address, metadata) = self.to_raw_parts();
+            state.write_usize(address.addr());
+            metadata.hash(state);
+        }
     }
 }

@@ -1,7 +1,7 @@
 //# 7
 /// The error type returned when a checked integral type conversion fails.
 #[stable(feature = "try_from", since = "1.34.0")]
-#[derive(/*Debug,*/ Copy, Clone, PartialEq, Eq)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub struct TryFromIntError(pub(crate) ());
 
 //# 'pub(crate) ()' prevents external crates (alloc, std, or user code) from constructing TryFromIntError(())
