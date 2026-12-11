@@ -15,6 +15,10 @@ pub(crate) mod index;
 mod iter;
 mod raw;
 
+//# 49
+#[stable(feature = "slice_get_slice", since = "1.28.0")]
+pub use index::SliceIndex;
+
 //# 61
 #[stable(feature = "rust1", since = "1.0.0")]
 pub use iter::{Iter, IterMut};
@@ -44,6 +48,83 @@ impl<T> [T] {
     pub const fn len(&self) -> usize {
         ptr::metadata(self)
     }
+
+    //# 548
+    /// Returns a reference to an element or subslice depending on the type of
+    /// index.
+    ///
+    /// - If given a position, returns a reference to the element at that
+    ///   position or `None` if out of bounds.
+    /// - If given a range, returns the subslice corresponding to that range,
+    ///   or `None` if out of bounds.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// let v = [10, 40, 30];
+    /// assert_eq!(Some(&40), v.get(1));
+    /// assert_eq!(Some(&[10, 40][..]), v.get(0..2));
+    /// assert_eq!(None, v.get(3));
+    /// assert_eq!(None, v.get(0..4));
+    /// ```
+    #[stable(feature = "rust1", since = "1.0.0")]
+    #[rustc_no_implicit_autorefs]
+    #[inline]
+    #[must_use]
+    #[rustc_const_unstable(feature = "const_index", issue = "143775")]
+    //# 570
+    pub const fn get<I>(&self, index: I) -> Option<&I::Output>
+    where
+        I: [const] SliceIndex<Self>,
+    {
+        index.get(self)
+    }
+
+    //# 604
+    /// Returns a reference to an element or subslice, without doing bounds
+    /// checking.
+    ///
+    /// For a safe alternative see [`get`].
+    ///
+    /// # Safety
+    ///
+    /// Calling this method with an out-of-bounds index is *[undefined behavior]*
+    /// even if the resulting reference is not used.
+    ///
+    /// You can think of this like `.get(index).unwrap_unchecked()`.  It's UB
+    /// to call `.get_unchecked(len)`, even if you immediately convert to a
+    /// pointer.  And it's UB to call `.get_unchecked(..len + 1)`,
+    /// `.get_unchecked(..=len)`, or similar.
+    ///
+    /// [`get`]: slice::get
+    /// [undefined behavior]: https://doc.rust-lang.org/reference/behavior-considered-undefined.html
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// let x = &[1, 2, 4];
+    ///
+    /// unsafe {
+    ///     assert_eq!(x.get_unchecked(1), &2);
+    /// }
+    /// ```
+    #[stable(feature = "rust1", since = "1.0.0")]
+    #[rustc_no_implicit_autorefs]
+    #[inline]
+    #[must_use]
+    #[track_caller]
+    #[rustc_const_unstable(feature = "const_index", issue = "143775")]
+    //# 637
+    pub const unsafe fn get_unchecked<I>(&self, index: I) -> &I::Output
+    where
+        I: [const] SliceIndex<Self>,
+    {
+        // SAFETY: the caller must uphold most of the safety requirements for `get_unchecked`;
+        // the slice is dereferenceable because `self` is a safe reference.
+        // The returned pointer is safe because impls of `SliceIndex` have to guarantee that it is.
+        unsafe { &*index.get_unchecked(self) }
+    }
+
     //# 1017
     /// assert_eq!(iterator.next(), Some(&4));
     /// assert_eq!(iterator.next(), None);

@@ -14,7 +14,7 @@ use crate::panic::Location;
 /// [`std::panic::PanicHookInfo`]: ../../std/panic/struct.PanicHookInfo.html
 #[lang = "panic_info"]
 #[stable(feature = "panic_hooks", since = "1.10.0")]
-#[derive(/*Debug*/)]
+#[derive(Debug)]
 //# 14
 pub struct PanicInfo<'a> {
     message: &'a fmt::Arguments<'a>,
@@ -95,5 +95,14 @@ impl<'a> PanicMessage<'a> {
     //# 172
     pub const fn as_str(&self) -> Option<&'static str> {
         self.message.as_str()
+    }
+}
+
+//# 184
+#[stable(feature = "panic_info_message", since = "1.81.0")]
+impl fmt::Debug for PanicMessage<'_> {
+    #[inline]
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_fmt(*self.message)
     }
 }

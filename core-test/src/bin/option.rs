@@ -9,35 +9,48 @@
 #![no_main]
 
 // Pulls all commonly used stuffs
+#[allow(unused_imports)]
 use core_test::prelude::*;
 
 
 #[unsafe(no_mangle)]
 //# no '-> !' if we want to use SIFIVE_TEST_ADDR
 pub extern "C" fn main() -> i32 {
-    let nums: &[u32] = &[10, 20, 30];
-    println!("nums = ", nums, ", hex = ", Hex(0x1000_0000));
-    println!("float = ", 3.14159f32, ", flag = ", true, ", ch = ", 'a');
-
-    // test #[derive(Debug)] with Option
-    println!("Some = ", Some(5));
-
-    // test ptr format
-    println!("a ptr = ", &5 as *const i32);
-
-    #[derive(Debug)]
-    #[allow(dead_code)]
-    struct S {
-        one: u32,
-        two: &'static str,
+    match incremental_fmt_test() {
+        Ok(_) => 0,
+        Err(_) => 1,
     }
-    let s = S { one: 5, two: "haho" };
+}
 
-    #[derive(Debug)]
-    #[allow(dead_code)]
-    struct P(u32);
-    let p = P(5);
-    println!("p = ", &p);
+use core::fmt::{self, ufmt};
 
-    0
+fn incremental_fmt_test() -> fmt::Result {
+    let mut w = UartWriter;
+
+    // STEP 1: Triggers ONLY `Arguments::new_const(&["..."])` (0 arguments)
+    let a1 = core::format_args!("Step 1: const literal\r\n");
+    ufmt::write(&mut w, a1)?;
+
+    // STEP 2: Triggers `Arguments::new_v1` + `Argument::new_display`
+    let x = 42u32;
+    let a2 = core::format_args!("Step 2: display x = {}\r\n", x);
+    ufmt::write(&mut w, a2)?;
+
+    // STEP 3: Triggers `Argument::new_debug` + `Option` / `DebugTuple`
+    let opt = Some(-7i32);
+    let a3 = core::format_args!("Step 3: debug opt = {:?}\r\n", opt);
+    ufmt::write(&mut w, a3)?;
+    let a3 = core::format_args!("Step 3: debug opt = {opt:?}\r\n");
+    ufmt::write(&mut w, a3)?;
+
+    // STEP 4: Triggers `Argument::new_pointer` (`{:p}`)
+    let ptr = &x;
+    let a4 = core::format_args!("Step 4: pointer &x = {:p}\r\n", ptr);
+    ufmt::write(&mut w, a4)?;
+
+    // STEP 5: Triggers `Arguments::new_v1_formatted` + `Placeholder` + `Count::Implied` + `Some(fmt)` loop
+    let a5 = core::format_args!("Step 5: positional {1}, {0}\r\n", "first", "second");
+    ufmt::write(&mut w, a5)?;
+
+    Ok(())
 }

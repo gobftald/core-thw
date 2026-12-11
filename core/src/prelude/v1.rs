@@ -29,29 +29,26 @@ pub use crate::ops::{Fn, FnMut, FnOnce};
 pub use crate::mem::size_of;
 //# 29
 // Re-exported types and traits
+//# 30
 #[stable(feature = "core_prelude", since = "1.4.0")]
 #[doc(no_inline)]
-//# 32
 pub use crate::clone::Clone;
+//# 33
 #[stable(feature = "core_prelude", since = "1.4.0")]
 #[doc(no_inline)]
-//# 35
 pub use crate::cmp::{Eq, Ord, PartialEq, PartialOrd};
-
+//# 36
+#[stable(feature = "core_prelude", since = "1.4.0")]
+#[doc(no_inline)]
+pub use crate::convert::{From, Into};
 //# 39
 #[stable(feature = "core_prelude", since = "1.4.0")]
 #[doc(no_inline)]
 pub use crate::default::Default;
-
 //# 42
 #[stable(feature = "core_prelude", since = "1.4.0")]
 #[doc(no_inline)]
 pub use crate::iter::{DoubleEndedIterator, IntoIterator, Iterator};
-
-//# 48
-#[stable(feature = "core_prelude", since = "1.4.0")]
-#[doc(no_inline)]
-pub use crate::result::Result::{self, Err, Ok};
 
 //# 45
 //# It tells rustdoc to render a pub use re-export as a clickable link in the "Re-exports"
@@ -64,6 +61,11 @@ pub use crate::result::Result::{self, Err, Ok};
 #[doc(no_inline)]
 //# 47
 pub use crate::option::Option::{self, None, Some};
+
+//# 48
+#[stable(feature = "core_prelude", since = "1.4.0")]
+#[doc(no_inline)]
+pub use crate::result::Result::{self, Err, Ok};
 
 //# 52
 // Re-exported built-in macros

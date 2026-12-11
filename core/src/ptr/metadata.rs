@@ -1,6 +1,7 @@
 #![unstable(feature = "ptr_metadata", issue = "81513")]
 
-//# 4
+//# 3
+use crate::fmt;
 use crate::hash::{Hash, Hasher};
 use crate::intrinsics::{aggregate_raw_ptr, ptr_metadata};
 
@@ -67,7 +68,7 @@ pub trait Pointee: PointeeSized {
     // in sync with those here:
     // NOTE: The metadata of `dyn Trait + 'a` is `DynMetadata<dyn Trait + 'a>`
     // so a `'static` bound must not be added.
-    type Metadata: /*fmt::Debug +*/ Copy + Send + Sync + Ord + Hash + Unpin + Freeze;
+    type Metadata: fmt::Debug + Copy + Send + Sync + Ord + Hash + Unpin + Freeze;
 }
 
 //# 69

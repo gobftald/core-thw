@@ -9,5 +9,24 @@
     // 'expected Option<usize>, found Option<usize>)''.
     "rust-analyzer.cargo.sysroot": null,
 
+    // tells the VS Code CodeLLDB extension (vadimcn.vscode-lldb) to use your MacPorts
+    // LLVM 18 liblldb.dylib (which includes full multi-architecture RISC-V target support)
+    // instead of CodeLLDB's bundled LLDB or Apple's Xcode LLDB!
     "lldb.library": "/opt/local/libexec/llvm-18/lib/liblldb.dylib",
+
+    // turn OFF the cfg(test) and cfg(miri) conditional compilation flags when analyzing your code
+    // in the editor—so any #[cfg(test)] or #[cfg(miri)] blocks are grayed out and ignored instead
+    // of analyzed as active code.
+    "rust-analyzer.cargo.cfgs": ["!test", "!miri"],
+
+    // we should download the exact same version of rust-analyzer than the current toolcain
+    // rustup component add rust-analyzer --toolchain nightly-2025-09-14-aarch64-apple-darwin
+    // then compare them with
+    // /Users/piv/.rustup/toolchains/nightly-2025-09-14-aarch64-apple-darwin/bin/rustc --version
+    // rustc 1.91.0-nightly (02c7b1a7a 2025-09-13)
+    // and
+    // /Users/piv/.rustup/toolchains/nightly-2025-09-14-aarch64-apple-darwin/bin/rust-analyzer --version
+    // rust-analyzer 1.91.0-nightly (02c7b1a7 2025-09-13)
+    // then here we specify it for vscode
+    "rust-analyzer.server.path": "/Users/piv/.rustup/toolchains/nightly-2025-09-14-aarch64-apple-darwin/bin/rust-analyzer",
 }

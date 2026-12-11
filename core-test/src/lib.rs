@@ -11,12 +11,14 @@ mod panic;
 
 mod uart;
 
-mod fmt;
+//mod fmt;
+pub mod fmt;
 // publish for print and println macros
 pub use fmt::_uart_print;
 
 
 pub mod prelude {
     pub use core::fmt::Hex;
+    pub use crate::fmt::UartWriter;
     pub use crate::{print, println};
 }

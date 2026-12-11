@@ -10,7 +10,8 @@
 //# 17
 use crate::cmp;
 
-//# 19
+//# 18
+use crate::fmt::Debug;
 use crate::hash::{Hash, Hasher};
 
 //# 22
@@ -777,7 +778,7 @@ pub trait DiscriminantKind {
     /// The type of the discriminant, which must satisfy the trait
     /// bounds required by `mem::Discriminant`.
     #[lang = "discriminant_type"]
-    type Discriminant: Clone + Copy/* + Debug*/ + Eq + PartialEq + Hash + Send + Sync/* + Unpin*/;
+    type Discriminant: Clone + Copy + Debug + Eq + PartialEq + Hash + Send + Sync/* + Unpin*/;
 }
 
 //# 900

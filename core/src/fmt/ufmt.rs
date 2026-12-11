@@ -1,20 +1,201 @@
-use super::{Debug, Display, Formatter, Pointer, PointeeSized, Result, Write};
+use super::{Arguments, Debug, Display, Formatter, Pointer, PointeeSized, Result, Write};
 
 // We implement/hack simplified formatting here instead of their original places.
 // We show the line numbers and the module of the original implementation.
 
+//# 1418 in fmt/mod.rs
+/// Takes an output stream and an `Arguments` struct that can be precompiled with
+/// the `format_args!` macro.
+///
+/// The arguments will be formatted according to the specified format string
+/// into the output stream provided.
+///
+/// # Examples
+///
+/// Basic usage:
+///
+/// ```
+/// use std::fmt;
+///
+/// let mut output = String::new();
+/// fmt::write(&mut output, format_args!("Hello {}!", "world"))
+///     .expect("Error occurred while trying to write in String");
+/// assert_eq!(output, "Hello world!");
+/// ```
+///
+/// Please note that using [`write!`] might be preferable. Example:
+///
+/// ```
+/// use std::fmt::Write;
+///
+/// let mut output = String::new();
+/// write!(&mut output, "Hello {}!", "world")
+///     .expect("Error occurred while trying to write in String");
+/// assert_eq!(output, "Hello world!");
+/// ```
+///
+/// [`write!`]: crate::write!
 #[stable(feature = "rust1", since = "1.0.0")]
+//# 1450 in fmt/mod.rs
+pub fn write(output: &mut dyn Write, args: Arguments<'_>) -> Result {
+    let mut formatter = Formatter::new(output);
+    let mut idx = 0;
+
+    match args.fmt {
+        None => {
+            for (i, arg) in args.args.iter().enumerate() {
+                // SAFETY: fmt and args.pieces come from the same Arguments,
+                // which guarantees the indexes are always within bounds.
+                let piece = unsafe { args.pieces.get_unchecked(i) };
+                if !piece.is_empty() {
+                    let _ = formatter.buf.write_str(*piece);
+                }
+
+                // SAFETY: There are no formatting parameters and hence no
+                // count arguments.
+                unsafe {
+                    let _ = arg.fmt(&mut formatter);
+                }
+                idx += 1;
+            }
+        }
+        Some(fmt) => {
+            for (i, arg) in fmt.iter().enumerate() {
+                // SAFETY: fmt and args.pieces come from the same Arguments,
+                // which guarantees the indexes are always within bounds.
+                let piece = unsafe { args.pieces.get_unchecked(i) };
+                if !piece.is_empty() {
+                    let _ = formatter.buf.write_str(piece);
+                }
+                unsafe {
+                    let _ = args.args.get_unchecked(arg.position).fmt(&mut formatter);
+                };
+                idx += 1;
+            }
+        }
+    }
+
+    // There can be only one trailing string piece left.
+    //# A format string with N placeholders has up to N + 1 static text pieces —
+    //# one before each placeholder, plus one trailing piece after the last placeholder
+    //# (for example, in "x = {}, y = {}!", args.args has length 2 ([x, y]), while
+    //# args.pieces has length 3 (["x = ", ", y = ", "!"]), so the for loop over the 2
+    //# arguments only prints pieces 0 and 1, leaving the trailing "!" at index 2
+    //# (args.args.len()) to be printed after the loop)!
+    if let Some(piece) = args.pieces.get(idx) {
+        let _ = formatter.buf.write_str(*piece);
+    }
+    Ok(())
+}
+
+#[stable(feature = "core_thw", since = "1.0.0")]
+//# 1555 in fmt/mod.rs
+impl<'a> Formatter<'a> {
+    //# 1702 in fmt/mod.rs
+    #[stable(feature = "core_thw", since = "1.0.0")]
+    pub fn pad(&mut self, s: &str) -> Result {
+        self.buf.write_str(s)
+    }
+
+    //# 2197 in fmt/mod.rs
+    /// Creates a [`DebugStruct`] builder designed to assist with creation of
+    /// [`fmt::Debug`] implementations for structs.
+    ///
+    /// [`fmt::Debug`]: self::Debug
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// use std::fmt;
+    /// use std::net::Ipv4Addr;
+    ///
+    /// struct Foo {
+    ///     bar: i32,
+    ///     baz: String,
+    ///     addr: Ipv4Addr,
+    /// }
+    ///
+    /// impl fmt::Debug for Foo {
+    ///     fn fmt(&self, fmt: &mut fmt::Formatter<'_>) -> fmt::Result {
+    ///         fmt.debug_struct("Foo")
+    ///             .field("bar", &self.bar)
+    ///             .field("baz", &self.baz)
+    ///             .field("addr", &format_args!("{}", self.addr))
+    ///             .finish()
+    ///     }
+    /// }
+    ///
+    /// assert_eq!(
+    ///     "Foo { bar: 10, baz: \"Hello World\", addr: 127.0.0.1 }",
+    ///     format!("{:?}", Foo {
+    ///         bar: 10,
+    ///         baz: "Hello World".to_string(),
+    ///         addr: Ipv4Addr::new(127, 0, 0, 1),
+    ///     })
+    /// );
+    /// ```
+    #[stable(feature = "core_thw", since = "1.0.0")]
+    //# 2234 in fmt/mod.rs
+    pub fn debug_struct<'b>(&'b mut self, name: &str) -> DebugStruct<'b, 'a> {
+        //# In factory core, Formatter::debug_struct does NOT call self.write_str(name)
+        //# immediately; instead, it passes name into DebugStruct::new(self, name) and
+        //# defers printing name until the first .field(...) call or .finish()!
+        //#
+        //# In our simplified DebugStruct we omitted {:#?} indentation, printing name
+        //# upfront in debug_struct produced the exact same output
+        let _ = self.write_str(name);
+        DebugStruct { fmt: self, has_fields: false }
+    }
+
+    //# 2366 in fmt/mod.rs
+    // Creates a `DebugTuple` builder designed to assist with creation of
+    /// `fmt::Debug` implementations for tuple structs.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// use std::fmt;
+    /// use std::marker::PhantomData;
+    ///
+    /// struct Foo<T>(i32, String, PhantomData<T>);
+    ///
+    /// impl<T> fmt::Debug for Foo<T> {
+    ///     fn fmt(&self, fmt: &mut fmt::Formatter<'_>) -> fmt::Result {
+    ///         fmt.debug_tuple("Foo")
+    ///             .field(&self.0)
+    ///             .field(&self.1)
+    ///             .field(&format_args!("_"))
+    ///             .finish()
+    ///     }
+    /// }
+    ///
+    /// assert_eq!(
+    ///     "Foo(10, \"Hello\", _)",
+    ///     format!("{:?}", Foo(10, "Hello".to_string(), PhantomData::<u8>))
+    /// );
+    /// ```
+    #[stable(feature = "core_thw", since = "1.0.0")]
+    //# 2393 in fmt/mod.rs
+    pub fn debug_tuple<'b>(&'b mut self, name: &str) -> DebugTuple<'b, 'a> {
+        //# see comment above
+        let _ = self.write_str(name);
+        DebugTuple { fmt: self, fields: 0, empty_name: name.is_empty() }
+    }
+}
+
+#[stable(feature = "core_thw", since = "1.0.0")]
 //# 2702 in fmt/mod.rs
 impl Debug for str {
+    //# 2703 in fmt/mod.rs
     fn fmt(&self, f: &mut Formatter<'_>) -> Result {
         //f.write_char('"')?;
 
         //# #[lang = "branch"] is not implemented yet
         //# but since UART writes are infallible and always return Ok(())
         //# we use 'let _ ='
-        let _ = f.write_char('"');
+        f.write_char('"')?;
 
-        let _ = f.write_str(self);
+        f.write_str(self)?;
         f.write_char('"')
     }
 }
@@ -27,13 +208,13 @@ impl Display for str {
     }
 }
 
-#[stable(feature = "rust1", since = "1.0.0")]
+#[stable(feature = "core_thw", since = "1.0.0")]
 //# 2759 in fmt/mod.rs
 impl Debug for char {
     #[inline]
     fn fmt(&self, f: &mut Formatter<'_>) -> Result {
-        let _ = f.write_char('\'');
-        let _ = f.write_char(*self);
+        f.write_char('\'')?;
+        f.write_char(*self)?;
         f.write_char('\'')
     }
 }
@@ -47,6 +228,15 @@ impl Display for char {
     }
 }
 
+//# 2782 in fmt/mod.rs
+#[stable(feature = "rust1", since = "1.0.0")]
+impl<T: PointeeSized> Pointer for *const T {
+    //# 2784 in fmt/mod.rs
+    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+        Display::fmt(&Hex((*self as *const ()) as usize as u32), f)
+    }
+}
+
 // Slices (`[T]`) & Arrays (`[T; N]`) -> `[a, b, c]`)
 //# In standard Rust (core::fmt), slices [T], arrays [T; N], tuples (A, B), and Option<T>
 //# deliberately implement ONLY Debug (and NOT Display) because there is no single universal
@@ -56,20 +246,20 @@ impl Display for char {
 //# 2907 in fmt/mod.rs
 impl<T: Debug> Debug for [T] {
     fn fmt(&self, f: &mut Formatter<'_>) -> Result {
-        let _ = f.write_char('[');
+        f.write_char('[')?;
         let mut first = true;
         for item in self {
             if !first {
-                let _ = f.write_str(", ");
+                f.write_str(", ")?;
             }
             first = false;
-            let _ = item.fmt(f);
+            item.fmt(f)?;
         }
         f.write_char(']')
     }
 }
 
-// We implement u32, usize, i32 and hex u32 here instead of fmt/num.rs
+//# We implement u32, usize, i32 and hex u32 here instead of fmt/num.rs
 
 #[stable(feature = "core_thw", since = "1.0.0")]
 impl Display for u32 {
@@ -91,7 +281,7 @@ impl Display for u32 {
     }
 }
 
-#[stable(feature = "rust1", since = "1.0.0")]
+#[stable(feature = "core_thw", since = "1.0.0")]
 impl Debug for u32 {
     fn fmt(&self, f: &mut Formatter<'_>) -> Result {
         Display::fmt(self, f)
@@ -105,7 +295,7 @@ impl Display for usize {
     }
 }
 
-#[stable(feature = "rust1", since = "1.0.0")]
+#[stable(feature = "core_thw", since = "1.0.0")]
 impl Debug for usize {
     fn fmt(&self, f: &mut Formatter<'_>) -> Result {
         Display::fmt(self, f)
@@ -116,13 +306,13 @@ impl Debug for usize {
 impl Display for i32 {
     fn fmt(&self, f: &mut Formatter<'_>) -> Result {
         if *self < 0 {
-            let _ = f.write_char('-');
+            f.write_char('-')?;
         }
         Display::fmt(&self.unsigned_abs(), f)
     }
 }
 
-#[stable(feature = "rust1", since = "1.0.0")]
+#[stable(feature = "core_thw", since = "1.0.0")]
 impl Debug for i32 {
     fn fmt(&self, f: &mut Formatter<'_>) -> Result {
         Display::fmt(self, f)
@@ -138,10 +328,10 @@ pub struct Hex(pub u32);
 impl Display for Hex {
     fn fmt(&self, f: &mut Formatter<'_>) -> Result {
         const HEX_CHARS: &[u8; 16] = b"0123456789abcdef";
-        let _ = f.write_str("0x");
+        f.write_str("0x")?;
         for shift in (0..8).rev() {
             let nibble = ((self.0 >> (shift * 4)) & 0xF) as usize;
-            let _ = f.write_char(HEX_CHARS[nibble] as char);
+            f.write_char(HEX_CHARS[nibble] as char)?;
         }
         Ok(())
     }
@@ -162,7 +352,7 @@ fn write_f64(mut val: f64, decimals: u32, f: &mut Formatter<'_>) -> Result {
         return f.write_str("NaN");
     }
     if val.is_sign_negative() {
-        let _ = f.write_char('-');
+        f.write_char('-')?;
         val = -val;
     }
     if val.is_infinite() {
@@ -170,15 +360,15 @@ fn write_f64(mut val: f64, decimals: u32, f: &mut Formatter<'_>) -> Result {
     }
 
     let int_part = val as u32;
-    let _ = Display::fmt(&int_part, f);
-    let _ = f.write_char('.');
+    Display::fmt(&int_part, f)?;
+    f.write_char('.')?;
 
     let mut frac = val - (int_part as f64);
     let mut i = 0;
     while i < decimals {
         frac *= 10.0;
         let digit = frac as u8;
-        let _ = f.write_char((b'0' + digit) as char);
+        f.write_char((b'0' + digit) as char)?;
         frac -= digit as f64;
         i += 1;
     }
@@ -193,7 +383,7 @@ impl Display for f32 {
     }
 }
 
-#[stable(feature = "rust1", since = "1.0.0")]
+#[stable(feature = "core_thw", since = "1.0.0")]
 impl Debug for f32 {
     fn fmt(&self, f: &mut Formatter<'_>) -> Result {
         Display::fmt(self, f)
@@ -208,16 +398,16 @@ impl Display for f64 {
     }
 }
 
-#[stable(feature = "rust1", since = "1.0.0")]
+#[stable(feature = "core_thw", since = "1.0.0")]
 impl Debug for f64 {
     fn fmt(&self, f: &mut Formatter<'_>) -> Result {
         Display::fmt(self, f)
     }
 }
 
-// #[derive(Debug)] for structs
+//# We implement DebugStruct and DebugTuple here instead of fmt/builders.rs
 
-//# 88 in fmt/builders.rs
+//# 53 in fmt/builders.rs
 /// A struct to help with [`fmt::Debug`](Debug) implementations.
 ///
 /// This is useful when you wish to output a formatted struct as a part of your
@@ -251,7 +441,7 @@ impl Debug for f64 {
 /// ```
 #[must_use = "must eventually call `finish()` on Debug builders"]
 #[allow(missing_debug_implementations)]
-#[stable(feature = "debug_builders", since = "1.2.0")]
+#[stable(feature = "core_thw", since = "1.0.0")]
 #[rustc_diagnostic_item = "DebugStruct"]
 //# 88 in fmt/builders.rs
 pub struct DebugStruct<'a, 'b: 'a> {
@@ -339,8 +529,6 @@ impl<'a, 'b: 'a> DebugStruct<'a, 'b> {
         }
     }
 }
-
-// #[derive(Debug)] for enums
 
 //# 258 in fmt/builders.rs
 /// A struct to help with [`fmt::Debug`](Debug) implementations.
@@ -458,101 +646,6 @@ impl<'a, 'b: 'a> DebugTuple<'a, 'b> {
     }
 }
 
-#[stable(feature = "rust1", since = "1.0.0")]
-//# 1555 in fmt/mod.rs
-impl<'a> Formatter<'a> {
-    //# 1702 in fmt/mod.rs
-    #[stable(feature = "rust1", since = "1.0.0")]
-    pub fn pad(&mut self, s: &str) -> Result {
-        self.buf.write_str(s)
-    }
-
-    //# 2197 in fmt/mod.rs
-    /// Creates a [`DebugStruct`] builder designed to assist with creation of
-    /// [`fmt::Debug`] implementations for structs.
-    ///
-    /// [`fmt::Debug`]: self::Debug
-    ///
-    /// # Examples
-    ///
-    /// ```rust
-    /// use std::fmt;
-    /// use std::net::Ipv4Addr;
-    ///
-    /// struct Foo {
-    ///     bar: i32,
-    ///     baz: String,
-    ///     addr: Ipv4Addr,
-    /// }
-    ///
-    /// impl fmt::Debug for Foo {
-    ///     fn fmt(&self, fmt: &mut fmt::Formatter<'_>) -> fmt::Result {
-    ///         fmt.debug_struct("Foo")
-    ///             .field("bar", &self.bar)
-    ///             .field("baz", &self.baz)
-    ///             .field("addr", &format_args!("{}", self.addr))
-    ///             .finish()
-    ///     }
-    /// }
-    ///
-    /// assert_eq!(
-    ///     "Foo { bar: 10, baz: \"Hello World\", addr: 127.0.0.1 }",
-    ///     format!("{:?}", Foo {
-    ///         bar: 10,
-    ///         baz: "Hello World".to_string(),
-    ///         addr: Ipv4Addr::new(127, 0, 0, 1),
-    ///     })
-    /// );
-    /// ```
-    #[stable(feature = "debug_builders", since = "1.2.0")]
-    //# 2234 in fmt/mod.rs
-    pub fn debug_struct<'b>(&'b mut self, name: &str) -> DebugStruct<'b, 'a> {
-        //# In factory core, Formatter::debug_struct does NOT call self.write_str(name)
-        //# immediately; instead, it passes name into DebugStruct::new(self, name) and
-        //# defers printing name until the first .field(...) call or .finish()!
-        //#
-        //# In our simplified DebugStruct we omitted {:#?} indentation, printing name
-        //# upfront in debug_struct produced the exact same output
-        let _ = self.write_str(name);
-        DebugStruct { fmt: self, has_fields: false }
-    }
-
-    //# 2366 in fmt/mod.rs
-    // Creates a `DebugTuple` builder designed to assist with creation of
-    /// `fmt::Debug` implementations for tuple structs.
-    ///
-    /// # Examples
-    ///
-    /// ```rust
-    /// use std::fmt;
-    /// use std::marker::PhantomData;
-    ///
-    /// struct Foo<T>(i32, String, PhantomData<T>);
-    ///
-    /// impl<T> fmt::Debug for Foo<T> {
-    ///     fn fmt(&self, fmt: &mut fmt::Formatter<'_>) -> fmt::Result {
-    ///         fmt.debug_tuple("Foo")
-    ///             .field(&self.0)
-    ///             .field(&self.1)
-    ///             .field(&format_args!("_"))
-    ///             .finish()
-    ///     }
-    /// }
-    ///
-    /// assert_eq!(
-    ///     "Foo(10, \"Hello\", _)",
-    ///     format!("{:?}", Foo(10, "Hello".to_string(), PhantomData::<u8>))
-    /// );
-    /// ```
-    #[stable(feature = "debug_builders", since = "1.2.0")]
-    //# 2393 in fmt/mod.rs
-    pub fn debug_tuple<'b>(&'b mut self, name: &str) -> DebugTuple<'b, 'a> {
-        //# see comment above
-        let _ = self.write_str(name);
-        DebugTuple { fmt: self, fields: 0, empty_name: name.is_empty() }
-    }
-}
-
 //# Standalone 'debug_struct_field1(-5)_finish' and 'debug_tuple_field1(-5)_finish' functions
 //# shrink `derive(Debug)` code, for faster compilation and smaller binaries.
 //# `debug_struct_fields_finish` and 'debug_tuple_field_finish' are more general, but the
@@ -588,13 +681,4 @@ debug_field_finish_helpers! {
     debug_tuple_field3_finish, debug_struct_field3_finish => (n1: v1, n2: v2, n3: v3);
     debug_tuple_field4_finish, debug_struct_field4_finish => (n1: v1, n2: v2, n3: v3, n4: v4);
     debug_tuple_field5_finish, debug_struct_field5_finish => (n1: v1, n2: v2, n3: v3, n4: v4, n5: v5);
-}
-
-//# 2782 in fmt/mod.rs
-#[stable(feature = "rust1", since = "1.0.0")]
-impl<T: PointeeSized> Pointer for *const T {
-    //# 2784 in fmt/mod.rs
-    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
-        Display::fmt(&Hex((*self as *const ()) as usize as u32), f)
-    }
 }

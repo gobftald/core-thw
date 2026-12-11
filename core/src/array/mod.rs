@@ -8,6 +8,9 @@
 //# 11
 use crate::fmt;
 
+//# 16
+use crate::ops::{Index, IndexMut};
+
 //# Slices (`[T]`) & Arrays (`[T; N]`) -> `[a, b, c]`)
 //# In standard Rust (core::fmt), slices [T], arrays [T; N], tuples (A, B), and Option<T>
 //# deliberately implement ONLY Debug (and NOT Display) because there is no single universal
@@ -25,5 +28,35 @@ impl<T: fmt::Debug, const N: usize> fmt::Debug for [T; N] {
         //# we use unsized array-to-slice coercion which needs zero RangeFull lang items
         let slice: &[T] = self;
         fmt::Debug::fmt(slice, f)
+    }
+}
+
+//# 378
+#[stable(feature = "index_trait_on_arrays", since = "1.50.0")]
+#[rustc_const_unstable(feature = "const_index", issue = "143775")]
+//# 380
+impl<T, I, const N: usize> const Index<I> for [T; N]
+where
+    [T]: [const] Index<I>,
+{
+    type Output = <[T] as Index<I>>::Output;
+
+    #[inline]
+    fn index(&self, index: I) -> &Self::Output {
+        Index::index(self as &[T], index)
+    }
+}
+
+//# 392
+#[stable(feature = "index_trait_on_arrays", since = "1.50.0")]
+#[rustc_const_unstable(feature = "const_index", issue = "143775")]
+//# 394
+impl<T, I, const N: usize> const IndexMut<I> for [T; N]
+where
+    [T]: [const] IndexMut<I>,
+{
+    #[inline]
+    fn index_mut(&mut self, index: I) -> &mut Self::Output {
+        IndexMut::index_mut(self as &mut [T], index)
     }
 }

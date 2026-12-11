@@ -4,18 +4,26 @@
 #![stable(feature = "rust1", since = "1.0.0")]
 
 //# 0
-mod ufmt;
+#[stable(feature = "core_thw", since = "1.0.0")]
+pub mod ufmt;
 #[stable(feature = "core_thw", since = "1.0.0")]
 pub use ufmt::Hex;
 
 //# 7
-use crate::marker::PointeeSized;
+use crate::marker::{PhantomData, PointeeSized};
 
 //# 10
 use crate::result;
 
+//# 12
+mod builders;
+
 //# 19
 mod rt;
+
+//# 40
+#[stable(feature = "debug_builders", since = "1.2.0")]
+pub use self::builders::{DebugStruct, DebugTuple};
 
 //# 45
 /// The type returned by formatter methods.
@@ -158,18 +166,106 @@ pub trait Write {
         let b = [c as u8];
         self.write_str(unsafe { crate::str::from_utf8_unchecked(&b) })
     }
+
+    //# 184
+    /// Glue for usage of the [`write!`] macro with implementors of this trait.
+    ///
+    /// This method should generally not be invoked manually, but rather through
+    /// the [`write!`] macro itself.
+    ///
+    /// # Errors
+    ///
+    /// This function will return an instance of [`Error`] on error. Please see
+    /// [write_str](Write::write_str) for details.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use std::fmt::{Error, Write};
+    ///
+    /// fn writer<W: Write>(f: &mut W, s: &str) -> Result<(), Error> {
+    ///     f.write_fmt(format_args!("{s}"))
+    /// }
+    ///
+    /// let mut buf = String::new();
+    /// writer(&mut buf, "world")?;
+    /// assert_eq!(&buf, "world");
+    /// # std::fmt::Result::Ok(())
+    /// ```
+    //#
+    //# it is a hook invoked by the write! and writeln! macros — allowing types to override
+    //# formatting behavior (for example, Arguments::as_str() fast-path optimization
+    //# or fmt::Error latching) and enabling write!(dst, "...") to work uniformly on both
+    //# core::fmt::Write and std::io::Write without naming core::fmt::write explicitly!
+    //#
+    #[stable(feature = "rust1", since = "1.0.0")]
+    //# 209
+    fn write_fmt(&mut self, args: Arguments<'_>) -> Result {
+        // We use a specialization for `Sized` types to avoid an indirection
+        // through `&mut self`
+        //# 212
+        trait SpecWriteFmt {
+            fn spec_write_fmt(self, args: Arguments<'_>) -> Result;
+        }
+
+        //# 216
+        impl<W: Write + ?Sized> SpecWriteFmt for &mut W {
+            #[inline]
+            //# It is the default version of this implementation:
+            //# Applies to Unsized types (dyn Write, str). So calls write(self, args)
+            //# via &mut dyn Write dynamic dispatch.
+            //# 218
+            default fn spec_write_fmt(mut self, args: Arguments<'_>) -> Result {
+                if let Some(s) = args.as_statically_known_str() {
+                    self.write_str(s)
+                } else {
+                    //# self has type &mut W, and passing self into write(self, args)
+                    //# performs a reborrow + unsized coercion (&mut *self as &mut dyn Write)!
+                    write(&mut self, args)
+                }
+            }
+        }
+
+        //# 227
+        impl<W: Write> SpecWriteFmt for &mut W {
+            #[inline]
+            //# 229
+            fn spec_write_fmt(self, args: Arguments<'_>) -> Result {
+                if let Some(s) = args.as_statically_known_str() {
+                    self.write_str(s)
+                } else {
+                    //# This is the specialized version of the implementation:
+                    //# Since there is a Concrete sized types (UartWriter, Formatter) it runs
+                    //# the formatting loop directly on self: &mut W with static dispatch —
+                    //# eliminating the &mut dyn Write vtable fat pointer and enabling LLVM to
+                    //# inline UartWriter::write_str directly into the loop!
+                    write(self, args)
+                }
+            }
+        }
+
+        //# 238
+        self.spec_write_fmt(args)
+    }
 }
 
 //# 242
 #[stable(feature = "fmt_write_blanket_impl", since = "1.4.0")]
 //# 243
 impl<W: Write + ?Sized> Write for &mut W {
+    //# 244
     fn write_str(&mut self, s: &str) -> Result {
         (**self).write_str(s)
     }
 
+    //# 248
     fn write_char(&mut self, c: char) -> Result {
         (**self).write_char(c)
+    }
+
+    //# 252
+    fn write_fmt(&mut self, args: Arguments<'_>) -> Result {
+        (**self).write_fmt(args)
     }
 }
 
@@ -190,8 +286,8 @@ pub struct Formatter<'a> {
 impl<'a> Formatter<'a> {
     #[unstable(feature = "formatting_options", issue = "118117")]
     //# 581
-    pub const fn new(buf: &'a mut (dyn Write + 'a)) -> Self {
-        Self { buf }
+    pub const fn new(write: &'a mut (dyn Write + 'a)) -> Self {
+        Self { buf: write }
     }
 }
 
@@ -226,14 +322,12 @@ pub struct Arguments<'a> {
     // Format string pieces to print.
     pieces: &'a [&'static str],
 
-    /*
     // Placeholder specs, or `None` if all specs are default (as in "{}{}").
     fmt: Option<&'a [rt::Placeholder]>,
 
     // Dynamic arguments for interpolation, to be interleaved with string
     // pieces. (Every argument is preceded by a string piece.)
     args: &'a [rt::Argument<'a>],
-    */
 }
 
 //# 656
@@ -244,18 +338,23 @@ impl<'a> Arguments<'a> {
     #[inline]
     //# 703
     pub const fn as_str(&self) -> Option<&'static str> {
-        /*
         match (self.pieces, self.args) {
             ([], []) => Some(""),
             ([s], []) => Some(s),
             _ => None,
         }
-        */
+    }
 
-        match self.pieces {
-            [s] => Some(*s),
-            _ => None,
-        }
+    //# 711
+    /// Same as [`Arguments::as_str`], but will only return `Some(s)` if it can be determined at compile time.
+    #[unstable(feature = "fmt_internals", reason = "internal to standard library", issue = "none")]
+    #[must_use]
+    #[inline]
+    #[doc(hidden)]
+    //# 716
+    pub fn as_statically_known_str(&self) -> Option<&'static str> {
+        let s = self.as_str();
+        if core::intrinsics::is_val_statically_known(s.is_some()) { s } else { None }
     }
 }
 
@@ -265,6 +364,26 @@ impl<'a> Arguments<'a> {
 impl !Send for Arguments<'_> {}
 #[stable(feature = "rust1", since = "1.0.0")]
 impl !Sync for Arguments<'_> {}
+
+
+//# 728
+#[stable(feature = "rust1", since = "1.0.0")]
+impl Debug for Arguments<'_> {
+    fn fmt(&self, fmt: &mut Formatter<'_>) -> Result {
+        Display::fmt(self, fmt)
+    }
+}
+
+//# These two impls (above and below) are needed only for the writeln macro:
+//# where '$crate::write!($dst, "{}\n", $crate::format_args!($($arg)*))'
+
+//# 735
+#[stable(feature = "rust1", since = "1.0.0")]
+impl Display for Arguments<'_> {
+    fn fmt(&self, fmt: &mut Formatter<'_>) -> Result {
+        write(fmt.buf, *self)
+    }
+}
 
 //# 742
 /// `?` formatting.
@@ -655,15 +774,167 @@ pub trait Pointer: PointeeSized {
     fn fmt(&self, f: &mut Formatter<'_>) -> Result;
 }
 
+use ufmt::write;
+//# this is implemented in ufmt submodule
+/*
+//# 1418
+/// Takes an output stream and an `Arguments` struct that can be precompiled with
+/// the `format_args!` macro.
+///
+/// The arguments will be formatted according to the specified format string
+/// into the output stream provided.
+///
+/// # Examples
+///
+/// Basic usage:
+///
+/// ```
+/// use std::fmt;
+///
+/// let mut output = String::new();
+/// fmt::write(&mut output, format_args!("Hello {}!", "world"))
+///     .expect("Error occurred while trying to write in String");
+/// assert_eq!(output, "Hello world!");
+/// ```
+///
+/// Please note that using [`write!`] might be preferable. Example:
+///
+/// ```
+/// use std::fmt::Write;
+///
+/// let mut output = String::new();
+/// write!(&mut output, "Hello {}!", "world")
+///     .expect("Error occurred while trying to write in String");
+/// assert_eq!(output, "Hello world!");
+/// ```
+///
+/// [`write!`]: crate::write!
+#[stable(feature = "rust1", since = "1.0.0")]
+//# 1450
+pub fn write(output: &mut dyn Write, args: Arguments<'_>) -> Result {
+    let mut formatter = Formatter::new(output, FormattingOptions::new());
+    let mut idx = 0;
+
+    match args.fmt {
+        None => {
+            // We can use default formatting parameters for all arguments.
+            for (i, arg) in args.args.iter().enumerate() {
+                // SAFETY: args.args and args.pieces come from the same Arguments,
+                // which guarantees the indexes are always within bounds.
+                let piece = unsafe { args.pieces.get_unchecked(i) };
+                if !piece.is_empty() {
+                    formatter.buf.write_str(*piece)?;
+                }
+
+                // SAFETY: There are no formatting parameters and hence no
+                // count arguments.
+                unsafe {
+                    arg.fmt(&mut formatter)?;
+                }
+                idx += 1;
+            }
+        }
+        Some(fmt) => {
+            // Every spec has a corresponding argument that is preceded by
+            // a string piece.
+            for (i, arg) in fmt.iter().enumerate() {
+                // SAFETY: fmt and args.pieces come from the same Arguments,
+                // which guarantees the indexes are always within bounds.
+                let piece = unsafe { args.pieces.get_unchecked(i) };
+                if !piece.is_empty() {
+                    formatter.buf.write_str(*piece)?;
+                }
+                // SAFETY: arg and args.args come from the same Arguments,
+                // which guarantees the indexes are always within bounds.
+                unsafe { run(&mut formatter, arg, args.args) }?;
+                idx += 1;
+            }
+        }
+    }
+
+    // There can be only one trailing string piece left.
+    if let Some(piece) = args.pieces.get(idx) {
+        formatter.buf.write_str(*piece)?;
+    }
+
+    Ok(())
+}
+*/
+
 //# 1555
 impl<'a> Formatter<'a> {
     //# Missing formatter methods
 
     //# this is implemented in ufmt submodule
     /*
+    //# 1627
+    /// Takes a string slice and emits it to the internal buffer after applying
+    /// the relevant formatting flags specified.
+    ///
+    /// The flags recognized for generic strings are:
+    ///
+    /// * width - the minimum width of what to emit
+    /// * fill/align - what to emit and where to emit it if the string
+    ///                provided needs to be padded
+    /// * precision - the maximum length to emit, the string is truncated if it
+    ///               is longer than this length
+    ///
+    /// Notably this function ignores the `flag` parameters.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use std::fmt;
+    ///
+    /// struct Foo;
+    ///
+    /// impl fmt::Display for Foo {
+    ///     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    ///         formatter.pad("Foo")
+    ///     }
+    /// }
+    ///
+    /// assert_eq!(format!("{Foo:<4}"), "Foo ");
+    /// assert_eq!(format!("{Foo:0>4}"), "0Foo");
+    /// ```
     #[stable(feature = "rust1", since = "1.0.0")]
+    //# 1702
     pub fn pad(&mut self, s: &str) -> Result {
-        /* */
+        // Make sure there's a fast path up front.
+        if self.options.flags & (flags::WIDTH_FLAG | flags::PRECISION_FLAG) == 0 {
+            return self.buf.write_str(s);
+        }
+
+        // The `precision` field can be interpreted as a maximum width for the
+        // string being formatted.
+        let (s, char_count) = if let Some(max_char_count) = self.options.get_precision() {
+            let mut iter = s.char_indices();
+            let remaining = match iter.advance_by(usize::from(max_char_count)) {
+                Ok(()) => 0,
+                Err(remaining) => remaining.get(),
+            };
+            // SAFETY: The offset of `.char_indices()` is guaranteed to be
+            // in-bounds and between character boundaries.
+            let truncated = unsafe { s.get_unchecked(..iter.offset()) };
+            (truncated, usize::from(max_char_count) - remaining)
+        } else {
+            // Use the optimized char counting algorithm for the full string.
+            (s, s.chars().count())
+        };
+
+        // The `width` field is more of a minimum width parameter at this point.
+        if char_count < usize::from(self.options.width) {
+            // If we're under the minimum width, then fill up the minimum width
+            // with the specified string + some alignment.
+            let post_padding =
+                self.padding(self.options.width - char_count as u16, Alignment::Left)?;
+            self.buf.write_str(s)?;
+            post_padding.write(self)
+        } else {
+            // If we're over the minimum width or there is no minimum width, we
+            // can just emit the string.
+            self.buf.write_str(s)
+        }
     }
     */
 
@@ -698,6 +969,128 @@ impl<'a> Formatter<'a> {
     pub fn write_str(&mut self, data: &str) -> Result {
         self.buf.write_str(data)
     }
+
+    //# 1889
+    /// Glue for usage of the [`write!`] macro with implementors of this trait.
+    ///
+    /// This method should generally not be invoked manually, but rather through
+    /// the [`write!`] macro itself.
+    ///
+    /// Writes some formatted information into this instance.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use std::fmt;
+    ///
+    /// struct Foo(i32);
+    ///
+    /// impl fmt::Display for Foo {
+    ///     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    ///         formatter.write_fmt(format_args!("Foo {}", self.0))
+    ///     }
+    /// }
+    ///
+    /// assert_eq!(format!("{}", Foo(-1)), "Foo -1");
+    /// assert_eq!(format!("{:0>8}", Foo(2)), "Foo 2");
+    /// ```
+    #[stable(feature = "rust1", since = "1.0.0")]
+    #[inline]
+    //# 1914
+    pub fn write_fmt(&mut self, fmt: Arguments<'_>) -> Result {
+        if let Some(s) = fmt.as_statically_known_str() {
+            self.buf.write_str(s)
+        } else {
+            write(self.buf, fmt)
+        }
+    }
+
+    //# this is implemented in ufmt submodule
+    /*
+    //# 2197
+    /// Creates a [`DebugStruct`] builder designed to assist with creation of
+    /// [`fmt::Debug`] implementations for structs.
+    ///
+    /// [`fmt::Debug`]: self::Debug
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// use std::fmt;
+    /// use std::net::Ipv4Addr;
+    ///
+    /// struct Foo {
+    ///     bar: i32,
+    ///     baz: String,
+    ///     addr: Ipv4Addr,
+    /// }
+    ///
+    /// impl fmt::Debug for Foo {
+    ///     fn fmt(&self, fmt: &mut fmt::Formatter<'_>) -> fmt::Result {
+    ///         fmt.debug_struct("Foo")
+    ///             .field("bar", &self.bar)
+    ///             .field("baz", &self.baz)
+    ///             .field("addr", &format_args!("{}", self.addr))
+    ///             .finish()
+    ///     }
+    /// }
+    ///
+    /// assert_eq!(
+    ///     "Foo { bar: 10, baz: \"Hello World\", addr: 127.0.0.1 }",
+    ///     format!("{:?}", Foo {
+    ///         bar: 10,
+    ///         baz: "Hello World".to_string(),
+    ///         addr: Ipv4Addr::new(127, 0, 0, 1),
+    ///     })
+    /// );
+    /// ```
+    #[stable(feature = "debug_builders", since = "1.2.0")]
+    //# 2234
+    pub fn debug_struct<'b>(&'b mut self, name: &str) -> DebugStruct<'b, 'a> {
+        builders::debug_struct_new(self, name)
+    }
+    */
+
+    /*
+    debug_struct_field(0,1-5)_finish helper is implemented in ufmt submodule
+    via debug_field_finish_helpers! macro
+    */
+
+    //# this is implemented in ufmt submodule
+    /*
+    //# 2366
+    /// Creates a `DebugTuple` builder designed to assist with creation of
+    /// `fmt::Debug` implementations for tuple structs.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// use std::fmt;
+    /// use std::marker::PhantomData;
+    ///
+    /// struct Foo<T>(i32, String, PhantomData<T>);
+    ///
+    /// impl<T> fmt::Debug for Foo<T> {
+    ///     fn fmt(&self, fmt: &mut fmt::Formatter<'_>) -> fmt::Result {
+    ///         fmt.debug_tuple("Foo")
+    ///             .field(&self.0)
+    ///             .field(&self.1)
+    ///             .field(&format_args!("_"))
+    ///             .finish()
+    ///     }
+    /// }
+    ///
+    /// assert_eq!(
+    ///     "Foo(10, \"Hello\", _)",
+    ///     format!("{:?}", Foo(10, "Hello".to_string(), PhantomData::<u8>))
+    /// );
+    /// ```
+    #[stable(feature = "debug_builders", since = "1.2.0")]
+    //# 2393
+    pub fn debug_tuple<'b>(&'b mut self, name: &str) -> DebugTuple<'b, 'a> {
+        builders::debug_tuple_new(self, name)
+    }
+    */
 }
 
 //# 2624
@@ -727,6 +1120,17 @@ impl Write for Formatter<'_> {
     //# 2630
     fn write_char(&mut self, c: char) -> Result {
         self.buf.write_char(c)
+    }
+
+    //# 2634
+    #[inline]
+    //# 2635
+    fn write_fmt(&mut self, args: Arguments<'_>) -> Result {
+        if let Some(s) = args.as_statically_known_str() {
+            self.buf.write_str(s)
+        } else {
+            write(self.buf, args)
+        }
     }
 }
 
@@ -808,7 +1212,52 @@ impl Display for bool {
 #[stable(feature = "rust1", since = "1.0.0")]
 //# 2702
 impl Debug for str {
-    /* */
+    //# 2703
+    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+        f.write_char('"')?;
+
+        // substring we know is printable
+        let mut printable_range = 0..0;
+
+        fn needs_escape(b: u8) -> bool {
+            b > 0x7E || b < 0x20 || b == b'\\' || b == b'"'
+        }
+
+        // the loop here first skips over runs of printable ASCII as a fast path.
+        // other chars (unicode, or ASCII that needs escaping) are then handled per-`char`.
+        let mut rest = self;
+        while rest.len() > 0 {
+            let Some(non_printable_start) = rest.as_bytes().iter().position(|&b| needs_escape(b))
+            else {
+                printable_range.end += rest.len();
+                break;
+            };
+
+            printable_range.end += non_printable_start;
+            // SAFETY: the position was derived from an iterator, so is known to be within bounds, and at a char boundary
+            rest = unsafe { rest.get_unchecked(non_printable_start..) };
+
+            let mut chars = rest.chars();
+            if let Some(c) = chars.next() {
+                let esc = c.escape_debug_ext(EscapeDebugExtArgs {
+                    escape_grapheme_extended: true,
+                    escape_single_quote: false,
+                    escape_double_quote: true,
+                });
+                if esc.len() != 1 {
+                    f.write_str(&self[printable_range.clone()])?;
+                    Display::fmt(&esc, f)?;
+                    printable_range.start = printable_range.end + c.len_utf8();
+                }
+                printable_range.end += c.len_utf8();
+            }
+            rest = chars.as_str();
+        }
+
+        f.write_str(&self[printable_range])?;
+
+        f.write_char('"')
+    }
 }
 */
 
@@ -817,7 +1266,9 @@ impl Debug for str {
 #[stable(feature = "rust1", since = "1.0.0")]
 //# 2751
 impl Display for str {
-    /* */
+    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+        f.pad(self)
+    }
 }
 */
 
@@ -826,7 +1277,16 @@ impl Display for str {
 #[stable(feature = "rust1", since = "1.0.0")]
 //# 2759
 impl Debug for char {
-    /* */
+    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+        f.write_char('\'')?;
+        let esc = self.escape_debug_ext(EscapeDebugExtArgs {
+            escape_grapheme_extended: true,
+            escape_single_quote: true,
+            escape_double_quote: false,
+        });
+        Display::fmt(&esc, f)?;
+        f.write_char('\'')
+    }
 }
 */
 
@@ -835,16 +1295,32 @@ impl Debug for char {
 #[stable(feature = "rust1", since = "1.0.0")]
 //# 2772
 impl Display for char {
-    /* */
+    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+        if f.options.flags & (flags::WIDTH_FLAG | flags::PRECISION_FLAG) == 0 {
+            f.write_char(*self)
+        } else {
+            f.pad(self.encode_utf8(&mut [0; MAX_LEN_UTF8]))
+        }
+    }
 }
 */
 
 //# this is implemented in ufmt submodule
 /*
+//# 2782
 #[stable(feature = "rust1", since = "1.0.0")]
-//# 2783
 impl<T: PointeeSized> Pointer for *const T {
-    /* */
+    //# 2784
+    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+        if <<T as core::ptr::Pointee>::Metadata as core::unit::IsUnit>::is_unit() {
+            pointer_fmt_inner(self.expose_provenance(), f)
+        } else {
+            f.debug_struct("Pointer")
+                .field_with("addr", |f| pointer_fmt_inner(self.expose_provenance(), f))
+                .field("metadata", &core::ptr::metadata(*self))
+                .finish()
+        }
+    }
 }
 */
 
@@ -901,7 +1377,9 @@ impl<T: PointeeSized> Debug for *mut T {
 #[stable(feature = "rust1", since = "1.0.0")]
 //# 2907
 impl<T: Debug> Debug for [T] {
-    /* */
+    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+        f.debug_list().entries(self.iter()).finish()
+    }
 }
 */
 
@@ -913,5 +1391,14 @@ impl Debug for () {
     //# 2916
     fn fmt(&self, f: &mut Formatter<'_>) -> Result {
         f.pad("()")
+    }
+}
+
+//# 2920
+#[stable(feature = "rust1", since = "1.0.0")]
+impl<T: ?Sized> Debug for PhantomData<T> {
+    //# 2922
+    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+        write!(f, "PhantomData<{}>", crate::any::type_name::<T>())
     }
 }

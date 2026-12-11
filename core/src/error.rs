@@ -1,6 +1,8 @@
 #![doc = include_str!("error.md")]
 #![stable(feature = "error_in_core", since = "1.81.0")]
 
+use crate::fmt::{Debug, Display};
+
 //# 7
 /// `Error` is a trait representing the basic expectations for error values,
 /// i.e., values of type `E` in [`Result<T, E>`].
@@ -13,6 +15,6 @@
 //# Silences rustc's multiple_supertrait_upcastable lint when Error has two supertraits
 //# (Debug + Display), allowing &dyn Error to upcast to &dyn Debug or &dyn Display.
 #[allow(multiple_supertrait_upcastable)]
-pub trait Error: /*Debug + Display*/ {
+pub trait Error: Debug + Display {
 
 }

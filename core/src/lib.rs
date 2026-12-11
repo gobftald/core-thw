@@ -55,11 +55,13 @@
 //# 135
 // Language features:
 // tidy-alphabetical-start
-#![feature(allow_internal_unstable)]    //# triggered first by
+#![feature(allow_internal_unsafe)]  //# triggered by format_args! macro in macros/builtin submodule
+#![feature(allow_internal_unstable)]    //# triggered first by argument_new! macro in fmt/rt submodule
                                 //# #[allow_internal_unstable(core_intrinsics, derive_clone_copy)] at
                                 //# pub macro Copy($item:item) in marker module
 #![feature(auto_traits)]        //# triggered first by 'T: [const] Destruct' in pub const fn unwrap_or
                                 //# and fn clone_from in option module
+#![feature(cfg_sanitize)]       //# triggered first by 
 #![feature(const_destruct)]     //# triggered first by 'dropable' values, for self and default in
                                 //# unwrap_or(self, default: T) in option module
                                 //# and self in fn clone_from(&mut self, source: &Self) in clone module
@@ -171,7 +173,8 @@ pub mod ops;
 //# 298
 /* Core types and methods on primitives */
 
-//# 301
+//# 300
+pub mod any;
 pub mod array;
 
 //# 313

@@ -18,7 +18,7 @@ mod function;
 mod index;
 //# 151
 mod range;
-//# 153
+mod try_trait;
 mod unsize;
 
 //# 155
@@ -54,6 +54,12 @@ pub use self::index::{Index, IndexMut};
 //# 190
 #[stable(feature = "rust1", since = "1.0.0")]
 pub use self::range::{Range, RangeFrom};
+//# 192
+#[unstable(feature = "try_trait_v2_residual", issue = "91285")]
+pub use self::try_trait::Residual;
+//# 197
+#[unstable(feature = "try_trait_v2", issue = "84277", old_name = "try_trait")]
+pub use self::try_trait::{FromResidual, Try};
 //# 199
 #[unstable(feature = "coerce_unsized", issue = "18598")]
 pub use self::unsize::CoerceUnsized;

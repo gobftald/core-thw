@@ -3,7 +3,7 @@
 
 //# 413
 #[stable(feature = "rust1", since = "1.0.0")]
-pub use self::adapters::Rev;
+pub use self::adapters::{Enumerate, Rev};
 
 //# 453
 #[stable(feature = "rust1", since = "1.0.0")]

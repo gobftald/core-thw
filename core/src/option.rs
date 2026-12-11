@@ -55,8 +55,12 @@
 //# 580
 use crate::marker::Destruct;
 
-//# 582
+//# 581
+use crate::ops::{self, ControlFlow};
 use crate::panicking::panic;
+
+//# 584
+use crate::convert;
 
 //# 586
 /// The `Option` type. See [the module level documentation](self) for more.
@@ -129,6 +133,32 @@ pub enum Option<T> {
 
 //# 609
 impl<T> Option<T> {
+    //# 610
+    /////////////////////////////////////////////////////////////////////////
+    // Querying the contained values
+    /////////////////////////////////////////////////////////////////////////
+
+    //# 614
+    /// Returns `true` if the option is a [`Some`] value.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// let x: Option<u32> = Some(2);
+    /// assert_eq!(x.is_some(), true);
+    ///
+    /// let x: Option<u32> = None;
+    /// assert_eq!(x.is_some(), false);
+    /// ```
+    #[must_use = "if you intended to assert that this has a value, consider `.unwrap()` instead"]
+    #[inline]
+    #[stable(feature = "rust1", since = "1.0.0")]
+    #[rustc_const_stable(feature = "const_option_basics", since = "1.48.0")]
+    //# 629
+    pub const fn is_some(&self) -> bool {
+        matches!(*self, Some(_))
+    }
+
     //# 633
     /// Returns `true` if the option is a [`Some`] and the value inside of it matches a predicate.
     ///
@@ -396,4 +426,51 @@ impl<T: [const] PartialEq> const PartialEq for Option<T> {
             (None, None) => true,
         }
     }
+}
+
+//# 2642
+#[unstable(feature = "try_trait_v2", issue = "84277", old_name = "try_trait")]
+#[rustc_const_unstable(feature = "const_try", issue = "74935")]
+//# 2644
+impl<T> const ops::Try for Option<T> {
+    type Output = T;
+    type Residual = Option<convert::Infallible>;
+
+    #[inline]
+    //# 2649
+    fn from_output(output: Self::Output) -> Self {
+        Some(output)
+    }
+
+    #[inline]
+    //# 2654
+    fn branch(self) -> ControlFlow<Self::Residual, Self::Output> {
+        match self {
+            Some(v) => ControlFlow::Continue(v),
+            None => ControlFlow::Break(None),
+        }
+    }
+}
+
+//# 2662
+#[unstable(feature = "try_trait_v2", issue = "84277", old_name = "try_trait")]
+#[rustc_const_unstable(feature = "const_try", issue = "74935")]
+// Note: manually specifying the residual type instead of using the default to work around
+// https://github.com/rust-lang/rust/issues/99940
+impl<T> const ops::FromResidual<Option<convert::Infallible>> for Option<T> {
+    #[inline]
+    fn from_residual(residual: Option<convert::Infallible>) -> Self {
+        match residual {
+            //# convert::Infallible is an empty enum
+            None => None,
+        }
+    }
+}
+
+//# 2685
+#[unstable(feature = "try_trait_v2_residual", issue = "91285")]
+#[rustc_const_unstable(feature = "const_try", issue = "74935")]
+//# 2687
+impl<T> const ops::Residual<T> for Option<convert::Infallible> {
+    type TryType = Option<T>;
 }

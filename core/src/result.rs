@@ -16,6 +16,10 @@
 //# 534
 #![stable(feature = "rust1", since = "1.0.0")]
 
+//# 538
+use crate::ops::{self, ControlFlow};
+use crate::convert;
+
 /// `Result` is a type that represents either success ([`Ok`]) or failure ([`Err`]).
 ///
 /// See the [module documentation](self) for details.
@@ -58,4 +62,58 @@ where
             Err(x) => Err(x.clone()),
         }
     }
+}
+
+//# 2148
+#[unstable(feature = "try_trait_v2", issue = "84277", old_name = "try_trait")]
+#[rustc_const_unstable(feature = "const_try", issue = "74935")]
+//# 2150
+impl<T, E> const ops::Try for Result<T, E> {
+    type Output = T;
+    type Residual = Result<convert::Infallible, E>;
+
+    #[inline]
+    //# 2155
+    fn from_output(output: Self::Output) -> Self {
+        Ok(output)
+    }
+
+    #[inline]
+    //# 2160
+    fn branch(self) -> ControlFlow<Self::Residual, Self::Output> {
+        match self {
+            Ok(v) => ControlFlow::Continue(v),
+            Err(e) => ControlFlow::Break(Err(e)),
+        }
+    }
+}
+
+//# 2168
+#[unstable(feature = "try_trait_v2", issue = "84277", old_name = "try_trait")]
+#[rustc_const_unstable(feature = "const_try", issue = "74935")]
+//# F: From<E> allows the ? operator to automatically convert a low-level error type E
+//# (such as UartError or fmt::Error) into a higher-level caller error type F (such as
+//# AppError) when propagating an error—whereas if only E were allowed
+//# (FromResidual<Result<Infallible, E>> for Result<T, E>), ? would fail to compile
+//# whenever the called function's error type differed from the caller's error type!
+//# 2170
+impl<T, E, F: [const] From<E>> const ops::FromResidual<Result<convert::Infallible, E>>
+    for Result<T, F>
+{
+    #[inline]
+    #[track_caller]
+    //# 2175
+    fn from_residual(residual: Result<convert::Infallible, E>) -> Self {
+        match residual {
+            Err(e) => Err(From::from(e)),
+        }
+    }
+}
+
+//# 2191
+#[unstable(feature = "try_trait_v2_residual", issue = "91285")]
+#[rustc_const_unstable(feature = "const_try", issue = "74935")]
+//# 2193
+impl<T, E> const ops::Residual<T> for Result<convert::Infallible, E> {
+    type TryType = Result<T, E>;
 }
