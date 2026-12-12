@@ -20,7 +20,7 @@ macro_rules! panic {
 }
 
 //# 15
-/// Asserts that two expressions are equal to each other (using [`PartialEq`]).
+/// Assrts that two expressions are equal to each other (using [`PartialEq`]).
 ///
 /// Assertions are always checked in both debug and release builds, and cannot
 /// be disabled. See [`debug_assert_eq!`] for assertions that are disabled in
@@ -338,6 +338,22 @@ pub(crate) mod builtin {
     #[macro_export]
     //# 992
     macro_rules! format_args {
+        ($fmt:expr) => {{ /* compiler built-in */ }};
+        ($fmt:expr, $($args:tt)*) => {{ /* compiler built-in */ }};
+    }
+
+    //# 997
+    /// Same as [`format_args`], but can be used in some const contexts.
+    ///
+    /// This macro is used by the panic macros for the `const_panic` feature.
+    ///
+    /// This macro will be removed once `format_args` is allowed in const contexts.
+    #[unstable(feature = "const_format_args", issue = "none")]
+    #[allow_internal_unstable(fmt_internals, const_fmt_arguments_new)]
+    #[rustc_builtin_macro]
+    #[macro_export]
+    //# 1006
+    macro_rules! const_format_args {
         ($fmt:expr) => {{ /* compiler built-in */ }};
         ($fmt:expr, $($args:tt)*) => {{ /* compiler built-in */ }};
     }

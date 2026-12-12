@@ -83,7 +83,7 @@ pub use crate::hash::macros::Hash;
 #[stable(feature = "builtin_macro_prelude", since = "1.38.0")]
 #[doc(no_inline)]
 pub use crate::{
-    assert, cfg, concat, include_str, stringify,
+    assert, cfg, concat, format_args, format_args_nl, include_str, stringify,
 };
 
 //# 76

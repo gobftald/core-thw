@@ -29,12 +29,9 @@ pub macro panic_2021 {
         $crate::panicking::panic_display(&$arg);
     }),
     ($($t:tt)+) => ({
-        /*
         // Semicolon to prevent temporaries inside the formatting machinery from
         // being considered alive in the caller after the panic_fmt call.
         $crate::panicking::panic_fmt($crate::const_format_args!($($t)+));
-        */
-        $crate::panicking::panic("formatted panicing not supported")
     }),
 }
 

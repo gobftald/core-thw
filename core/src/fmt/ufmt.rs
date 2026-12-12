@@ -1,4 +1,7 @@
-use super::{Arguments, Debug, Display, Formatter, Pointer, PointeeSized, Result, Write};
+use crate::ptr::NonNull;
+
+use super::{Arguments, Debug, Display, Formatter, PhantomData, Pointer, PointeeSized, Result, Write};
+use super::rt::{Argument, ArgumentType, argument_new};
 
 // We implement/hack simplified formatting here instead of their original places.
 // We show the line numbers and the module of the original implementation.
@@ -259,81 +262,116 @@ impl<T: Debug> Debug for [T] {
     }
 }
 
-//# We implement u32, usize, i32 and hex u32 here instead of fmt/num.rs
+//# Implementing all integers here instead of fmt/num.rs
 
-#[stable(feature = "core_thw", since = "1.0.0")]
-impl Display for u32 {
-    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
-        //# u32 can NEVER be bigger than 10 digits - (u32::MAX = 2^32 - 1) is 4,294,967,295
-        let mut buf = [0u8; 10];
-        let mut n = *self;
-        let mut i = buf.len();
-        loop {
-            i -= 1;
-            buf[i] = b'0' + (n % 10) as u8;
-            n /= 10;
-            if n == 0 {
-                break;
+#[inline]
+fn fmt_u32(mut n: u32, f: &mut Formatter<'_>) -> Result {
+    let mut buf = [0u8; 10]; // u32::MAX = 4_294_967_295 (10 digits)
+    let mut idx = buf.len();
+    if n == 0 {
+        return f.write_str("0");
+    }
+    while n > 0 {
+        idx -= 1;
+        buf[idx] = b'0' + (n % 10) as u8;
+        n /= 10;
+    }
+    // SAFETY: `buf[idx..]` only contains ASCII digits `b'0'..=b'9'`.
+    f.write_str(unsafe { crate::str::from_utf8_unchecked(&buf[idx..]) })
+}
+
+#[inline]
+fn fmt_u128(mut n: u128, f: &mut Formatter<'_>) -> Result {
+    let mut buf = [0u8; 39]; // u128::MAX has 39 decimal digits
+    let mut idx = buf.len();
+    if n == 0 {
+        return f.write_str("0");
+    }
+    while n > 0 {
+        idx -= 1;
+        buf[idx] = b'0' + (n % 10) as u8;
+        n /= 10;
+    }
+    // SAFETY: `buf[idx..]` only contains ASCII digits `b'0'..=b'9'`.
+    f.write_str(unsafe { crate::str::from_utf8_unchecked(&buf[idx..]) })
+}
+
+macro_rules! impl_uint_fmt {
+    ($helper:ident => $($t:ty),+ $(,)?) => {
+        $(
+            #[stable(feature = "core_thw", since = "1.0.0")]
+            impl Display for $t {
+                #[inline]
+                fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+                    //# automatically infer the target type from the parameter type expected by
+                    //# $helper (u32 when $helper is fmt_u32, or u128 when $helper is fmt_u128)!"
+                    $helper(*self as _, f)
+                }
             }
-        }
-        let s = unsafe { core::mem::transmute::<&[u8], &str>(&buf[i..]) };
-        f.write_str(s)
-    }
+
+            #[stable(feature = "core_thw", since = "1.0.0")]
+            impl Debug for $t {
+                #[inline]
+                fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+                    Display::fmt(self, f)
+                }
+            }
+        )+
+    };
 }
 
-#[stable(feature = "core_thw", since = "1.0.0")]
-impl Debug for u32 {
-    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
-        Display::fmt(self, f)
-    }
+macro_rules! impl_int_fmt {
+    ($helper:ident => $($t:ty),+ $(,)?) => {
+        $(
+            #[stable(feature = "core_thw", since = "1.0.0")]
+            impl Display for $t {
+                #[inline]
+                fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+                    if *self < 0 {
+                        f.write_char('-')?;
+                    }
+                    $helper(self.unsigned_abs() as _, f)
+                }
+            }
+
+            #[stable(feature = "core_thw", since = "1.0.0")]
+            impl Debug for $t {
+                #[inline]
+                fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+                    Display::fmt(self, f)
+                }
+            }
+        )+
+    };
 }
 
-#[stable(feature = "core_thw", since = "1.0.0")]
-impl Display for usize {
-    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
-        Display::fmt(&(*self as u32), f)
-    }
-}
+// Generate Display + Debug for all unsigned and signed integer types:
+impl_uint_fmt!(fmt_u32 => u8, u16, u32, usize);
+impl_uint_fmt!(fmt_u128 => u64, u128);
 
-#[stable(feature = "core_thw", since = "1.0.0")]
-impl Debug for usize {
-    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
-        Display::fmt(self, f)
-    }
-}
-
-#[stable(feature = "core_thw", since = "1.0.0")]
-impl Display for i32 {
-    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
-        if *self < 0 {
-            f.write_char('-')?;
-        }
-        Display::fmt(&self.unsigned_abs(), f)
-    }
-}
-
-#[stable(feature = "core_thw", since = "1.0.0")]
-impl Debug for i32 {
-    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
-        Display::fmt(self, f)
-    }
-}
+impl_int_fmt!(fmt_u32 => i8, i16, i32, isize);
+impl_int_fmt!(fmt_u128 => i64, i128);
 
 // Hex Wrapper (`Hex(0x1000_0000)` -> `0x10000000`)
 #[stable(feature = "core_thw", since = "1.0.0")]
 #[derive(Copy, Clone)]
 pub struct Hex(pub u32);
 
+#[inline]
+fn fmt_hex_digits(val: u32, f: &mut super::Formatter<'_>) -> super::Result {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut buf = [0u8; 8];
+    for i in 0..8 {
+        buf[7 - i] = HEX[((val >> (i * 4)) & 0xf) as usize];
+    }
+    f.write_str(unsafe { crate::str::from_utf8_unchecked(&buf) })
+}
+
 #[stable(feature = "core_thw", since = "1.0.0")]
 impl Display for Hex {
     fn fmt(&self, f: &mut Formatter<'_>) -> Result {
-        const HEX_CHARS: &[u8; 16] = b"0123456789abcdef";
         f.write_str("0x")?;
-        for shift in (0..8).rev() {
-            let nibble = ((self.0 >> (shift * 4)) & 0xF) as usize;
-            f.write_char(HEX_CHARS[nibble] as char)?;
-        }
-        Ok(())
+        fmt_hex_digits(self.0, f)
     }
 }
 
@@ -347,7 +385,7 @@ impl Debug for Hex {
 // We implement f32 and f64 here instead of fmt/float.rs
 
 // `f32` and `f64` with 4 and 6 decimal precision + NaN/Inf handling
-fn write_f64(mut val: f64, decimals: u32, f: &mut Formatter<'_>) -> Result {
+fn write_float(mut val: f64, decimals: u32, f: &mut Formatter<'_>) -> Result {
     if val.is_nan() {
         return f.write_str("NaN");
     }
@@ -379,7 +417,7 @@ fn write_f64(mut val: f64, decimals: u32, f: &mut Formatter<'_>) -> Result {
 impl Display for f32 {
     #[inline]
     fn fmt(&self, f: &mut Formatter<'_>) -> Result {
-        write_f64(*self as f64, 4, f)
+        write_float(*self as f64, 4, f)
     }
 }
 
@@ -394,7 +432,7 @@ impl Debug for f32 {
 impl Display for f64 {
     #[inline]
     fn fmt(&self, f: &mut Formatter<'_>) -> Result {
-        write_f64(*self, 6, f)
+        write_float(*self, 6, f)
     }
 }
 
@@ -681,4 +719,100 @@ debug_field_finish_helpers! {
     debug_tuple_field3_finish, debug_struct_field3_finish => (n1: v1, n2: v2, n3: v3);
     debug_tuple_field4_finish, debug_struct_field4_finish => (n1: v1, n2: v2, n3: v3, n4: v4);
     debug_tuple_field5_finish, debug_struct_field5_finish => (n1: v1, n2: v2, n3: v3, n4: v4, n5: v5);
+}
+
+// for implementing new_octal, new_lower_hex, new_upper_hex, new_binary
+// formats witha common hex value
+#[stable(feature = "core_thw", since = "1.0.0")]
+pub trait HexFallback {
+    #[stable(feature = "core_thw", since = "1.0.0")]
+    fn fmt_hex(&self, f: &mut super::Formatter<'_>) -> super::Result;
+}
+
+macro_rules! impl_hex_fallback {
+    ($($t:ty),+ $(,)?) => {
+        $(
+            #[stable(feature = "core_thw", since = "1.0.0")]
+            impl HexFallback for $t {
+                #[inline]
+                fn fmt_hex(&self, f: &mut super::Formatter<'_>) -> super::Result {
+                    super::Display::fmt(&super::Hex(*self as u32), f)
+                }
+            }
+        )+
+    };
+}
+
+// 8-bit to 32-bit integers fit directly into `Hex(u32)`:
+impl_hex_fallback!(u8, u16, u32, usize, i8, i16, i32, isize);
+
+// 64-bit and 128-bit integers
+#[stable(feature = "core_thw", since = "1.0.0")]
+impl HexFallback for u64 {
+    #[inline]
+    fn fmt_hex(&self, f: &mut super::Formatter<'_>) -> super::Result {
+        super::Display::fmt(&super::Hex((*self >> 32) as u32), f)?;
+        fmt_hex_digits(*self as u32, f)
+    }
+}
+
+#[stable(feature = "core_thw", since = "1.0.0")]
+impl HexFallback for i64 {
+    #[inline]
+    fn fmt_hex(&self, f: &mut super::Formatter<'_>) -> super::Result {
+        (*self as u64).fmt_hex(f)
+    }
+}
+
+#[stable(feature = "core_thw", since = "1.0.0")]
+impl HexFallback for u128 {
+    #[inline]
+    fn fmt_hex(&self, f: &mut super::Formatter<'_>) -> super::Result {
+        ((*self >> 64) as u64).fmt_hex(f)?;
+        fmt_hex_digits((*self >> 32) as u32, f)?;
+        fmt_hex_digits(*self as u32, f)
+    }
+}
+
+#[stable(feature = "core_thw", since = "1.0.0")]
+impl HexFallback for i128 {
+    #[inline]
+    fn fmt_hex(&self, f: &mut super::Formatter<'_>) -> super::Result {
+        (*self as u128).fmt_hex(f)
+    }
+}
+
+macro_rules! alias_hex_argument_new {
+    ($($fn_name:ident),+ $(,)?) => {
+        $(
+            #[inline]
+            pub const fn $fn_name<T: HexFallback>(x: &T) -> Argument<'_> {
+                argument_new!(T, x, HexFallback::fmt_hex)
+            }
+        )+
+    };
+}
+
+#[unstable(feature = "fmt_internals", issue = "none")]
+#[rustc_const_unstable(feature = "fmt_internals", issue = "none")]
+impl Argument<'_> {
+    //# 122 - 130 and 138 in fmt/rt.rs
+    alias_hex_argument_new!(
+        new_lower_hex,
+        new_upper_hex,
+        new_binary,
+        new_octal,
+    );
+
+    #[inline]
+    //# 142 in fmt/rt.rs
+    pub const fn new_lower_exp<T: super::Display>(x: &T) -> Argument<'_> {
+        argument_new!(T, x, super::Display::fmt)
+    }
+
+    #[inline]
+    //# 146 in fmt/rt.rs
+    pub const fn new_upper_exp<T: super::Display>(x: &T) -> Argument<'_> {
+        argument_new!(T, x, super::Display::fmt)
+    }
 }

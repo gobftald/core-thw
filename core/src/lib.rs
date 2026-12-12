@@ -46,6 +46,7 @@
 //# 96
 // Library features:
 // tidy-alphabetical-start
+#![feature(const_eval_select)]  //# triggered first by 'fn const_eval_select' in instrinsic module
 #![feature(core_intrinsics)]    //# triggered first by 'pub const fn size_of<T>()' in intrinsic modul
 #![feature(internal_impls_macro)]   //# triggered first by #[allow_internal_unstable(unsized_const_params)]
                                     //# at 'macro marker_impls'

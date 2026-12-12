@@ -39,7 +39,9 @@ pub enum Count {
 //# 35
 #[derive(Copy, Clone)]
 //# 36
-enum ArgumentType<'a> {
+//# using in ufmt module
+//#enum ArgumentType<'a> {
+pub(super) enum ArgumentType<'a> {
     Placeholder {
         // INVARIANT: `formatter` has type `fn(&T, _) -> _` for some `T`, and `value`
         // was derived from a `&'a T`.
@@ -98,7 +100,9 @@ enum ArgumentType<'a> {
 #[derive(Copy, Clone)]
 //# 59
 pub struct Argument<'a> {
-    ty: ArgumentType<'a>,
+    //# using in ufmt module
+    //ty: ArgumentType<'a>,
+    pub(super) ty: ArgumentType<'a>,
 }
 
 //# 63
@@ -164,6 +168,9 @@ Argument {
     };
 }
 
+//# For implementation of 'fn new_...' in my ufmt module
+pub(super) use argument_new;
+
 //# 108
 impl Argument<'_> {
     #[inline]
@@ -177,11 +184,52 @@ impl Argument<'_> {
         argument_new!(T, x, <T as Debug>::fmt)
     }
 
+    //# these are implemented in ufmt submodule
+    /*
+    #[inline]
+    //# 122
+    pub const fn new_octal<T: Octal>(x: &T) -> Argument<'_> {
+        argument_new!(T, x, <T as Octal>::fmt)
+    }
+    #[inline]
+    //# 126
+    pub const fn new_lower_hex<T: LowerHex>(x: &T) -> Argument<'_> {
+        argument_new!(T, x, <T as LowerHex>::fmt)
+    }
+    #[inline]
+    //# 130
+    pub const fn new_upper_hex<T: UpperHex>(x: &T) -> Argument<'_> {
+        argument_new!(T, x, <T as UpperHex>::fmt)
+    }
+    */
+
     #[inline]
     //# 134
     pub const fn new_pointer<T: Pointer>(x: &T) -> Argument<'_> {
         argument_new!(T, x, <T as Pointer>::fmt)
     }
+
+    //# this is implemented in ufmt submodule
+    /*
+    #[inline]
+    //# 138
+    pub const fn new_binary<T: Binary>(x: &T) -> Argument<'_> {
+        argument_new!(T, x, <T as Binary>::fmt)
+    }
+    */
+
+    /*
+    #[inline]
+    //# 142
+    pub const fn new_lower_exp<T: LowerExp>(x: &T) -> Argument<'_> {
+        argument_new!(T, x, <T as LowerExp>::fmt)
+    }
+    #[inline]
+    //# 146
+    pub const fn new_upper_exp<T: UpperExp>(x: &T) -> Argument<'_> {
+        argument_new!(T, x, <T as UpperExp>::fmt)
+    }
+    */
 
     //# 158
     /// Format this placeholder argument.
@@ -239,5 +287,29 @@ impl<'a> Arguments<'a> {
     ) -> Arguments<'a> {
         const { assert!(P >= A && P <= A + 1, "invalid args") }
         Arguments { pieces, fmt: None, args }
+    }
+
+    //# 217
+    /// Specifies nonstandard formatting parameters.
+    ///
+    /// SAFETY: the following invariants must be held:
+    /// 1. The `pieces` slice must be at least as long as `fmt`.
+    /// 2. Every `rt::Placeholder::position` value within `fmt` must be a valid index of `args`.
+    /// 3. Every `rt::Count::Param` within `fmt` must contain a valid index of `args`.
+    ///
+    /// This function should _not_ be const, to make sure we don't accept
+    /// format_args!() and panic!() with arguments in const, even when not evaluated:
+    ///
+    /// ```compile_fail,E0015
+    /// const _: () = if false { panic!("a {:1}", "a") };
+    /// ```
+    #[inline]
+    //# 231
+    pub unsafe fn new_v1_formatted(
+        pieces: &'a [&'static str],
+        args: &'a [rt::Argument<'a>],
+        fmt: &'a [rt::Placeholder],
+    ) -> Arguments<'a> {
+        Arguments { pieces, fmt: Some(fmt), args }
     }
 }

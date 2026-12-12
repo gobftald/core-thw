@@ -52,5 +52,9 @@ fn incremental_fmt_test() -> fmt::Result {
     let a5 = core::format_args!("Step 5: positional {1}, {0}\r\n", "first", "second");
     ufmt::write(&mut w, a5)?;
 
+    let source = 1111u128;
+    let a6 = core::format_args!("Step 6: lower_hex &x = {source:#x}\r\n");
+    ufmt::write(&mut w, a6)?;
+
     Ok(())
 }
