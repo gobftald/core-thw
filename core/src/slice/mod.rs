@@ -117,6 +117,21 @@ impl<T> [T] {
     //# 637
     pub const unsafe fn get_unchecked<I>(&self, index: I) -> &I::Output
     where
+        //# '[const]' means that get_unchecked can be called in a const context
+        //# if I implements SliceIndex<Self> as a const impl, while still working
+        //# at runtime for non-const implementations.
+        //#
+        //# When called inside const { ... } or a const fn: The compiler requires
+        //# I to have a const impl SliceIndex<Self> (such as usize or Range<usize>),
+        //# allowing index.get_unchecked(self) to be evaluated at compile time.
+        //#
+        //# When called in normal runtime code: Even if a custom index type
+        //# I implements SliceIndex<Self> without const, you can still call
+        //# slice.get_unchecked(my_index) at runtime.
+        //#
+        //# 1. Syntax Evolution: In older nightly compilers, this was written
+        //# I: ~const SliceIndex<Self> (#![feature(const_trait_impl)]). Newer
+        //# nightly Rust replaced ~const with [const].
         I: [const] SliceIndex<Self>,
     {
         // SAFETY: the caller must uphold most of the safety requirements for `get_unchecked`;

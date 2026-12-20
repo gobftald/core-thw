@@ -1,0 +1,62 @@
+
+
+.rodata
+0x80000d34: 69 6e 6e 65 72                                   "inner" - Guard { name: "inner" }
+0x80000d38
+0x80000d39: 69 6e 74 65 6e 74 69 6f 6e 61 6c 20 70 61 6e 69  intentional pani
+0x80000d49: 63 20 69 6e 73 69 64 65 20 69 6e 6e 65 72 5f 70  c inside inner_p
+0x80000d59: 61 6e 69 63 3a 20 63 6f 64 65 20 3d 20 34 32     anic: code = 42
+0x80000d67
+0x80000d68: 39 0d 00 80 2f 00 00 00
+0x80000d6f
+0x80000d70: 63 6f 72 65 2d 74 65 73 74 2f 73 72 63 2f 62 69  core-test/src/bi
+0x80000d80: 6e 2f 6f 70 74 69 6f 6e 2e 72 73 00              n/option.rs
+0x80000d8b
+0x80000d8c: 63 6f 72 65 2f 73 72 63 2f 66 6d 74 2f 75 66 6d  core/src/fmt/ufm
+0x80000d9c: 74 2e 72 73 00                                   t.rs
+0x80000da0
+0x80000da1: 63 6f 72 65 2f 73 72 63 2f 69 74 65 72 2f 61 64  core/src/iter/ad
+0x80000db1: 61 70 74 65 72 73 2f 65 6e 75 6d 65 72 61 74 65  apters/enumerate
+0x80000dc1: 2e 72 73 00
+0x80000dc4
+0x80000dc5: 63 6f 72 65 2f 73 72 63 2f 66 6d 74 2f 72 74 2e  core/src/fmt/rt.
+0x80000dd5: 72 73 00                                         rs
+0x80000dd7
+0x80000dd8: 70 0d 00 80 1b 00 00 00 28 00 00 00 05 00 00 00
+0x80000de7
+0x80000de8: 6f 75 74 65 72 00 00 00                          outer...
+0x80000def
+0x80000df0  00 00 00 00 
+0x80000df4  00 00 00 00
+0x80000df8: 01 00 00 00 
+            e0 0b 00 80 <core_test::fmt::UartWriter as core::fmt::Write>::write_str
+            c4 0b 00 80 <core_test::fmt::UartWriter as core::fmt::Write>::write_char
+            1a 01 00 80 core::fmt::Write::write_fmt<core_test::fmt::UartWriter>
+0x80000e07
+0x80000e08: 44 72 6f 70 70 69 6e 67 20 67 75 61 72 64 3a 20  Dropping guard: 
+0x80000e18: 7b 7d 00 00                                      {}
+0x80000e1b
+0x80000e1c: 08 0e 00 80 12 00 00 00 0a 00 00 00
+0x80000e2
+0x80000e28: 50 61 6e 69 63 20 6f 63 63 75 72 65 64 21 0a 00  Panic occured!..
+0x80000e37
+0x80000e38: 8c 0d 00 80 14 00 00 00 34 00 00 00 32 00 00 00
+0x80000e47
+0x80000e48: 8c 0d 00 80 14 00 00 00 3e 00 00 00 11 00 00 00
+0x80000e57
+0x80000e58: 8c 0d 00 80 14 00 00 00 45 00 00 00 32 00 00 00
+0x80000e67
+0x80000e68: 8c 0d 00 80 14 00 00 00 4a 00 00 00 27 00 00 00 
+0x80000e77
+0x80000e78: 8c 0d 00 80 14 00 00 00 4c 00 00 00 11 00 00 00
+0x80000e87
+0x80000e88: 61 74 74 65 6d 70 74 20 74 6f 20 61 64 64 20 77  attempt to add w
+0x80000e98: 69 74 68 20 6f 76 65 72 66 6c 6f 77              ith overflow
+0x80000ea3
+0x80000ea4: 88 0e 00 80 1c 00 00 00
+0x80000eab
+0x80000eac: a1 0d 00 80 23 00 00 00 33 00 00 00 09 00 00 00
+0x80000ebb
+0x80000ebc: c5 0d 00 80 12 00 00 00 fd 00 00 00 30 00 00 00
+0x80000ecb
+0x80000ecc: eof .rodata

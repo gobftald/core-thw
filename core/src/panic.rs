@@ -25,12 +25,29 @@ pub macro panic_2021 {
         $crate::panicking::panic("explicit panic")
     ),
     // Special-case the single-argument case for const_panic.
+    //# "{}" with zero surrounding text!
     ("{}", $arg:expr $(,)?) => ({
         $crate::panicking::panic_display(&$arg);
     }),
     ($($t:tt)+) => ({
         // Semicolon to prevent temporaries inside the formatting machinery from
         // being considered alive in the caller after the panic_fmt call.
+        //# $crate::const_format_args!(...) (a compiler built-in syntax extension in
+        //# rustc_builtin_macros) lowers your format string and arguments into
+        //# core::fmt::Arguments::new_v1(pieces, args) (or Arguments::new_v1_formatted(...)
+        //# if there are width/precision placeholders, or Arguments::from_str(...)
+        //# if there are zero arguments).
+        //#
+        //# Why const_format_args!
+        //# - In Rust 2021+, you are allowed to write const { panic!("invalid config") }
+        //# or call panic!("bad value: {}", x) inside a const fn.
+        //# - Regular format_args! historically allowed non-const runtime formatting operations
+        //# (like calling Display::fmt on arbitrary runtime types), which the compiler rejects
+        //# inside const contexts.
+        //# - const_format_args! is a compiler built-in macro (#[rustc_builtin_macro]) that
+        //# produces core::fmt::Arguments using const-compatible lowering—allowing panic! to
+        //# work seamlessly in both const evaluation and normal runtime code without needing
+        //# two separate panic! macros.
         $crate::panicking::panic_fmt($crate::const_format_args!($($t)+));
     }),
 }

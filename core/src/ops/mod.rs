@@ -13,7 +13,7 @@ mod bit;
 mod control_flow;
 //# 146
 mod deref;
-//# 148
+mod drop;
 mod function;
 mod index;
 //# 151
@@ -45,7 +45,8 @@ pub use self::deref::LegacyReceiver;
 //# 175
 #[stable(feature = "rust1", since = "1.0.0")]
 pub use self::deref::{Deref, DerefMut};
-//# 179
+#[stable(feature = "rust1", since = "1.0.0")]
+pub use self::drop::Drop;
 #[stable(feature = "rust1", since = "1.0.0")]
 pub use self::function::{Fn, FnMut, FnOnce};
 //# 181

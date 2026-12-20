@@ -1,0 +1,136 @@
+Sections:
+Idx Name              Size     VMA      Type
+  0                   00000000 00000000 
+  1 .init             0000005e 80000000 TEXT
+  2 .fmt              000004bc 80000060 TEXT
+  3 .hint             00000002 8000051c TEXT
+  4 .iter             00000174 80000520 TEXT
+  5 .option           0000005a 80000694 TEXT
+  6 .panic            0000006a 800006f0 TEXT
+  7 .panicking        00000058 8000075c TEXT
+  8 .ptr              000000f0 800007b4 TEXT
+  9 .slice            00000310 800008a4 TEXT
+ 10 .str              0000002e 80000bb4 TEXT
+ 11 .test_lib         000001ae 80000be4 TEXT
+ 12 .main             000000b0 80000d94 TEXT
+ 13 .rodata           000001a0 80000e44 DATA
+ 14 .bss              00000000 80000fe4 BSS
+ 15 .debug_abbrev     000033a1 00000000 DEBUG
+ 16 .debug_info       0000f2ca 00000000 DEBUG
+ 17 .debug_aranges    00000cb0 00000000 DEBUG
+ 18 .debug_ranges     00001ab8 00000000 DEBUG
+ 19 .debug_str        0000b42c 00000000 DEBUG
+ 20 .comment          000000a1 00000000 
+ 21 .riscv.attributes 00000036 00000000 
+ 22 .debug_frame      0000186c 00000000 DEBUG
+ 23 .debug_line       00006f2b 00000000 DEBUG
+ 24 .debug_loc        00000198 00000000 DEBUG
+ 25 .symtab           000069d0 00000000 
+ 26 .shstrtab         000000fb 00000000 
+ 27 .strtab           000040a6 00000000
+
+_start
+    option::main
+        option::test_unwind
+            option::inner_panic
+                macro_rules! panic                      /* compiler built-in */
+                    macro panic_2021
+                        panic_fmt(const_format_args!())
+                        macro_rules! const_format_args
+                            core::fmt::rt::<impl core::fmt::Arguments>::new_v1<1, 0>
+                        panic_fmt    
+                            core::panic::location::Location::caller
+                                intrinsics::caller_location
+                            core::panic::panic_info::PanicInfo::new
+                            panic_impl                  /* extern "Rust" #[lang = "panic_impl"] */
+                            -> core_test::panic::panic_handler
+                                core::panic::panic_info::PanicInfo::message
+                                macro_rules! println
+                                -> core_test::fmt::_uart_print<core::panic::panic_info::PanicMessage>
+                                    uart_fmt(&mut Formatter::new(&mut UartWriter))
+                                    core::fmt::Formatter::new
+                                    <core::panic::panic_info::PanicMessage as core_test::fmt::UartPrint>::uart_fmt
+                                        <core::panic::panic_info::PanicMessage as core::fmt::Debug>::fmt
+                                            core::fmt::Formatter::write_fmt
+                                                core::fmt::Arguments::as_statically_known_str
+                                                    core::fmt::Arguments::as_str
+                                                    intrinsics::is_val_statically_known
+                                                    core::option::Option<&str>::is_some
+                                                    intrinsics::is_val_statically_known
+                                                core::fmt::ufmt::write
+                                                    core::fmt::Formatter::new
+                                                    for (i, arg) in args.args.iter().enumerate()
+                                                        core::slice::iter::Iter<core::fmt::rt::Argument>::new
+                                                            slice::len                                                      # inline
+                                                                core::ptr::metadata::metadata<[core::fmt::rt::Argument]>    # inline
+                                                                    intrinsics::ptr_metadata
+                                                                    # this and its 2 inlined callers above shrinks to a 2 bytes
+                                                                    # sw a1, 0x18(sp) instruction
+                                                                    # even metadata<[core::fmt::rt::Argument] is expanded later
+                                                                    # to a 16 bytes code, but only when it called from an external
+                                                                    # crate (e.g. from <*const [T]>::len)
+                                                                    # but here rustc's own MIR inliner (which runs before LLVM even
+                                                                    # at opt-level = 0 for small functions in the same crate/MIR pass,
+                                                                    # inlined them heavily
+                                                            core::ptr::non_null::NonNull<[core::fmt::rt::Argument]>::from_ref
+                                                            core::ptr::non_null::NonNull<[core::fmt::rt::Argument]>::cast
+                                                            NonNull::as_ptr # inline
+                                                            <*mut <core::fmt::rt::Argument>>::add inline
+                                                                intrinsics::offset
+                                                        core::iter::traits::iterator::Iterator::enumerate<core::slice::iter::Iter<core::fmt::rt::Argument>>
+                                                            core::iter::adapters::enumerate::Enumerate<core::slice::iter::Iter<core::fmt::rt::Argument>>::new
+                                                        <core::iter::adapters::enumerate::Enumerate<core::slice::iter::Iter<core::fmt::rt::Argument>> as core::iter::traits::collect::IntoIterator>::into_iter
+                                                            # into_iter came from 'impl<I: Iterator> IntoIterator for I' blnaket implementation
+                                                        <core::iter::adapters::enumerate::Enumerate<core::slice::iter::Iter<core::fmt::rt::Argument>> as core::iter::traits::iterator::Iterator>::next
+                                                            <core::slice::iter::Iter<core::fmt::rt::Argument> as core::iter::traits::iterator::Iterator>::next
+                                                                intrinsics::transmute::<$ptr, NonNull<T>>(end_or_len)
+                                                                <core::ptr::non_null::NonNull<core::fmt::rt::Argument> as core::cmp::PartialEq>::eq
+                                                                <core::option::Option<&core::fmt::rt::Argument> as core::ops::try_trait::Try>::branch
+                                                                <core::option::Option<(usize, &core::fmt::rt::Argument)> as core::ops::try_trait::FromResidual<core::option::Option<core::convert::Infallible>>>::from_residual
+                                                                    # we have only one one trailing string piece left.
+                                                    core::slice::<impl [&str]>::get<usize>
+                                                        <usize as core::slice::index::SliceIndex<[&str]>>::get
+                                                            slice::len                                          # inline
+                                                                core::ptr::metadata::metadata<[&str]>           # inline
+                                                                    intrinsics::ptr_metadata
+                                                        intrinsics::slice_get_unchecked
+                                                    formatter.buf.write_str(*piece)
+                                                    -> jalr a3 so it is &dyn
+                                                    -> UartWriter::write_str
+                                                    <core_test::fmt::UartWriter as core::fmt::Write>::write_str
+                                                        core_test::uart::uart_puts
+                                                            for &b in s.as_bytes()
+                                                                core::slice::iter::<impl core::iter::traits::collect::IntoIterator for &[u8]>::
+                                                                    core::slice::<impl [u8]>::iter
+                                                                        core::slice::iter::Iter<u8>::new
+                                                                            slice::len                                          # inline
+                                                                                core::ptr::metadata::metadata<[&str]>           # inline
+                                                                                    intrinsics::ptr_metadata
+                                                                            core::ptr::non_null::NonNull<[]>::from_ref
+                                                                        core::ptr::non_null::NonNull<[u8]>::cast
+                                                                        NonNull::as_ptr # inline
+                                                                        <*mut <u8>>::add inline
+                                                                            intrinsics::offset
+                                                                    <core::slice::iter::Iter<u8> as core::iter::traits::iterator::Iterator>::next
+                                                                        intrinsics::transmute::<$ptr, NonNull<T>>(end_or_len)
+                                                                        <core::ptr::non_null::NonNull<u8> as core::cmp::PartialEq>::eq
+                                                                        NonNull::add    # inline
+                                                                            NonNull::as_ptr
+                                                                            intrinsics::offset
+                                                                        Some({ptr}.$into_ref()) -> $into_ref = as_ref
+                                                                        core::ptr::non_null::NonNull<[u8]>::as_ref      # inline
+                                                                            core::ptr::non_null::NonNull<[u8]>::as_ptr  # inline
+                                                                                mem::transmute::<NonNull<[u8]>, *mut [u8]>  # intrinsic
+                                                                            core::ptr::mut_ptr<[u8]>::cast_const        # inline
+                                                                    core_test::uart::uart_putc
+                                                            (loop end of for &b in s.as_bytes())
+                                                        eof uart_puts
+                                                    eof formatter.buf.write_str(*piece)
+                                                eof write(self.buf, fmt)
+                                            eof formatter.write_fmt(*self.message)
+                                        Debug::fmt(self, f)
+                                    eof val.uart_fmt(&mut Formatter::new(&mut UartWriter)
+                                eof $crate::_uart_print(&$arg)
+                                macro_rules! println \n
+                                last line of panic_impl
+                                core_test::rt::qemu_exit

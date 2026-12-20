@@ -1,7 +1,7 @@
 //# 0
 #![allow(unused)]
 
-use crate::fmt;
+use crate::fmt::{self, Display};
 use crate::panic::Location;
 
 //# 4
@@ -39,6 +39,7 @@ pub struct PanicMessage<'a> {
 //# 32
 impl<'a> PanicInfo<'a> {
     #[inline]
+    //# 34
     pub(crate) fn new(
         message: &'a fmt::Arguments<'a>,
         location: &'a Location<'a>,
@@ -71,6 +72,53 @@ impl<'a> PanicInfo<'a> {
     pub fn message(&self) -> PanicMessage<'_> {
         PanicMessage { message: self.message }
     }
+
+    //# 65
+    /// Returns information about the location from which the panic originated,
+    /// if available.
+    ///
+    /// This method will currently always return [`Some`], but this may change
+    /// in future versions.
+    ///
+    /// # Examples
+    ///
+    /// ```should_panic
+    /// use std::panic;
+    ///
+    /// panic::set_hook(Box::new(|panic_info| {
+    ///     if let Some(location) = panic_info.location() {
+    ///         println!("panic occurred in file '{}' at line {}",
+    ///             location.file(),
+    ///             location.line(),
+    ///         );
+    ///     } else {
+    ///         println!("panic occurred but can't get location information...");
+    ///     }
+    /// }));
+    ///
+    /// panic!("Normal panic");
+    /// ```
+    #[must_use]
+    #[stable(feature = "panic_hooks", since = "1.10.0")]
+    //# 91
+    pub fn location(&self) -> Option<&Location<'_>> {
+        // NOTE: If this is changed to sometimes return None,
+        // deal with that case in std::panicking::default_hook and core::panicking::panic_fmt.
+        Some(&self.location)
+    }
+}
+
+//# 143
+#[stable(feature = "panic_hook_display", since = "1.26.0")]
+impl Display for PanicInfo<'_> {
+    //# 145
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("panicked at ")?;
+        self.location.fmt(formatter)?;
+        formatter.write_str(":\n")?;
+        formatter.write_fmt(*self.message)?;
+        Ok(())
+    }
 }
 
 //# 154
@@ -98,10 +146,21 @@ impl<'a> PanicMessage<'a> {
     }
 }
 
+//# 176
+#[stable(feature = "panic_info_message", since = "1.81.0")]
+impl Display for PanicMessage<'_> {
+    #[inline]
+    //# 179
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_fmt(*self.message)
+    }
+}
+
 //# 184
 #[stable(feature = "panic_info_message", since = "1.81.0")]
 impl fmt::Debug for PanicMessage<'_> {
     #[inline]
+    //# 187
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_fmt(*self.message)
     }

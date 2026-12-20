@@ -29,4 +29,10 @@
     // rust-analyzer 1.91.0-nightly (02c7b1a7 2025-09-13)
     // then here we specify it for vscode
     "rust-analyzer.server.path": "/Users/piv/.rustup/toolchains/nightly-2025-09-14-aarch64-apple-darwin/bin/rust-analyzer",
+
+    // experimental lldb settings
+    "lldb.displayFormat": "auto",
+    "lldb.showDisassembly": "auto",
+    "lldb.dereferencePointers": true,
+    "lldb.consoleMode": "commands",
 }

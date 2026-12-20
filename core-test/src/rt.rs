@@ -38,6 +38,7 @@ pub unsafe extern "C" fn _start() -> ! {
 }
 
 #[unsafe(no_mangle)]
+#[unsafe(link_section = ".text.init")]
 pub extern "C" fn qemu_exit(code: i32) -> ! {
     //# SIFIVE_TEST_ADDR (0x0010_0000) is the memory-mapped base address of QEMU's simulated
     //# sifive_test ("SiFive Test Finisher") hardware device on the RISC-V virt board, which
@@ -70,6 +71,12 @@ pub extern "C" fn qemu_exit(code: i32) -> ! {
             "sw {val}, 0({addr})",
             addr = in(reg) SIFIVE_TEST_ADDR,
             val = in(reg) val,
+            //# Type-checks as ! (never type): Allows qemu_exit(...) -> ! to return !
+            //# without needing a dummy loop {} afterward.
+            //#
+            //# Eliminates dead epilogue code: Tells rustc/LLVM that control flow permanently
+            //# ends at this asm! block, so the compiler omits stack-frame cleanup, ret, or
+            //# any unreachable instructions after it.
             options(noreturn),
         );
     }

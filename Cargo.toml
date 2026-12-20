@@ -8,3 +8,40 @@ members = [
 ]
 # Only build `core-test` by default when running `cargo build` from the root
 default-members = ["core-test"]
+
+[profile.release]
+# for backtrace (panic_location works without debug=1
+# debug = 0 (or false)              - No .debug_* sections (symbol table .symtab only, so function names work without 
+                                    # file:line).
+                                    # Default in [profile.release]
+# debug = 1 (or "line-tables-only") - Line-number tables only (.debug_line) — smallest host ELF with full file:line
+                                    # resolution for llvm-symbolizer.
+                                    # Best for release backtraces
+# debug = 2 (or true)               - Full DWARF debug info (local variable types, struct layouts, line tables)
+                                    # for gdb / lldb.
+                                    # Default in [profile.dev]
+#debug = 1
+
+# Even if your #[panic_handler] ignores info: &PanicInfo, core's assert_failed /
+# panic_bounds_check / panic_fmt functions still build fmt::Arguments
+# (whose vtable/drop/formatting hooks reference core::fmt::write unless
+# --gc-sections + LTO proves every caller dead).
+#
+#
+# Enable lto = true in [profile.release] (or enable panic_immediate_abort),
+# which lets LLVM strip core::fmt::write completely when nothing formats Arguments.
+lto = true
+
+[profile.dev]
+# 0 (dev default)           - No optimizations; preserves 1:1 line-by-line stepping, largest binary,
+                            # skips GlobalDCE during LTO.
+# 1                         - Basic inlining, dead-code elimination (GlobalDCE), constant folding,
+                            # and register promotion; keeps debugging relatively readable.
+# 2                         - Full general-purpose optimizations: higher inlining threshold, loop
+                            # unrolling/LICM, jump threading, and tail-call optimization (TCO).
+# 3 (release default)       - Everything in -O2 plus even more aggressive loop unrolling and function
+                            # cloning (can increase code size).
+# "s" / "z"                 - Optimizes for minimal binary size ("z" disables loop unrolling and lowers
+                            # inlining thresholds aggressively).
+#opt-level = 1
+#lto = true

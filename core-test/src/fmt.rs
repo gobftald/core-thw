@@ -76,3 +76,12 @@ macro_rules! println {
         $crate::print!($($arg),+, '\n');
     }};
 }
+
+//# advantage of my print and println macros
+//# - Zero format_args! overhead at call sites: Each argument expands directly to _uart_print(&arg),
+//# which LLVM monomorphizes and inlines into direct UartWriter writes.
+//# - Automatic Display → Debug fallback: Printable types (&str, integers, Hex, PanicInfo) format
+//# cleanly without quotes, while #[derive(Debug)] types (Some(42), Err(...)) print automatically
+//# without needing {:?} format strings.
+//# - Zero extra imports in test binaries: Callers just invoke println!(...) directly without
+//# importing core::fmt::Write.

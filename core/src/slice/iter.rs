@@ -114,9 +114,27 @@ unsafe impl<T: Sync> Send for Iter<'_, T> {}
 //# 94
 impl<'a, T> Iter<'a, T>  {
     #[inline]
+    //#
     pub(super) const fn new(slice: &'a [T]) -> Self {
         let len = slice.len();
         //# from ref gives NonNull<[T]>, so we need cast NonNull<T>
+        //#
+        //# Three Reasons Iter<'a, T> Uses NonNull<T>
+        //# - Niche Optimization (size_of::<Option<Iter<'a, T>>>() == 8 bytes on RV32):
+        //#     - An Iter<'a, T> holds two 4-byte fields: ptr (4 bytes) and end_or_len (4 bytes) = 8 bytes.
+        //#     - Because ptr is NonNull<T>, ptr can never be 0x00000000 (even for empty slices &[], Rust
+        //#     uses a dangling aligned address like align_of::<T>(), e.g. 0x1 or 0x4).
+        //#     - The compiler uses ptr == 0 to represent None in Option<Iter<'a, T>>
+        //#     (and Option<Enumerate<Iter<'a, T>>>), keeping the size at 8 bytes instead of bloating
+        //#     to 12 bytes.
+        //# - Covariance over T:
+        //#     - Raw pointers *mut T are invariant over T, whereas NonNull<T> is covariant over T
+        //#     (just like &'a [T]). That lets Iter<'a, &'static str> coerce safely to
+        //#     Iter<'a, &'short str> without manual transmutes.
+        //# - Invariant Documentation (&'a [T] is never null):
+        //#     - Because Iter is constructed from a valid shared reference &'a [T], ptr is guaranteed
+        //#     non-null for the lifetime of the iterator. Encoding that directly in the type
+        //#     (NonNull<T>) lets the compiler assume ptr != null throughout next() and size_hint().
         let ptr: NonNull<T> = NonNull::from_ref(slice).cast();
         // SAFETY: Similar to `IterMut::new`.
         unsafe {

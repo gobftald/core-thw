@@ -206,6 +206,7 @@ impl Debug for str {
 #[stable(feature = "core_thw", since = "1.0.0")]
 //# 2751 in fmt/mod.rs
 impl Display for str {
+    //# 2753
     fn fmt(&self, f: &mut Formatter<'_>) -> Result {
         f.write_str(self)
     }
@@ -226,6 +227,7 @@ impl Debug for char {
 //# 2772 in fmt/mod.rs
 impl Display for char {
     #[inline]
+    //# 2774
     fn fmt(&self, f: &mut Formatter<'_>) -> Result {
         f.write_char(*self)
     }

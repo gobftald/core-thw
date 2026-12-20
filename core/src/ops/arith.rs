@@ -125,6 +125,15 @@ macro_rules! add_impl {
             //# using + through generic Add bounds, or forcing slow overflow checks into
             //# release builds.
             #[rustc_inherit_overflow_checks]
+            //# When self and other are primitive integers (u8..u128, usize, i8..i128, isize),
+            //# rustc does not treat self + other as a trait call—it lowers it into a built-in
+            //# primitive addition operation (BinOp::Add).
+            //#
+            //# Because overflow-checks = true (enabled in debug builds), rustc's MIR builder
+            //# automatically splits every primitive BinOp::Add into:
+            //# - A checked addition (CheckedAdd) producing (sum, did_overflow: bool)
+            //# - A MIR Assert(!did_overflow) terminator wired directly to
+            //# #[lang = "panic_const_add_overflow"].
             fn add(self, other: $t) -> $t { self + other }
         }
 

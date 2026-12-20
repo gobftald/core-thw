@@ -459,6 +459,7 @@ impl<T> const ops::Try for Option<T> {
 // https://github.com/rust-lang/rust/issues/99940
 impl<T> const ops::FromResidual<Option<convert::Infallible>> for Option<T> {
     #[inline]
+    //# 2668
     fn from_residual(residual: Option<convert::Infallible>) -> Self {
         match residual {
             //# convert::Infallible is an empty enum

@@ -9,9 +9,25 @@ MEMORY
 
 SECTIONS
 {
+    INCLUDE "init.x"
+
+    /* core */
+    INCLUDE "fmt.x"
+    INCLUDE "hint.x"
+    INCLUDE "iter.x"
+    INCLUDE "option.x"
+    INCLUDE "panic.x"
+    INCLUDE "panicking.x"
+    INCLUDE "ptr.x"
+    INCLUDE "slice.x"
+    INCLUDE "str.x"
+
+    /* core_test */
+    INCLUDE "test_lib.x"
+    INCLUDE "main.x"
+
     .text : ALIGN(4)
     {
-        *(.text.init)
         *(.text .text.*)
     } > RAM
 

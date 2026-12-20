@@ -5,6 +5,7 @@ target = "riscv32imc-unknown-none-elf"
 rustflags = [
     "-C", "link-arg=-nostdlib",
     "-C", "link-arg=-Tcore-test/ld/qemu-memory.x",
+    "-C", "link-arg=-Map=output.map",
 
     # Prevents sysroot core collisions. Pointing --sysroot to .empty-sysroot
     # hides the prebuilt libcore-*.rlib so rustc resolves 'extern crate core'
@@ -17,6 +18,19 @@ rustflags = [
     # We needed to copy here, because rustup embeds a random content hash in
     # the sysroot filename that changes every time you update your nightly toolchain.
     "-C", "link-arg=.empty-sysroot/libcompiler_builtins.a",
+
+    # Eliminates every file path string and Location struct across core and core-test
+    # (Location::caller() collapses to a single shared dummy "":0:0 location), saving
+    # hundreds to thousands of bytes of .rodata.
+    #"-Z", "location-detail=none",
+
+    # On RISC-V (riscv32imc), LLVM omits the frame pointer register (s0 / fp) by default
+    # in --release, which makes stack walking impossible without full .eh_frame DWARF unwinding.
+    # in --debug mode this flag is set by defualt
+    # with this rustflags every function saves (ra, prev_fp) at the top of its stack frame.
+    #"-C", "force-frame-pointers=yes",
+
+
 ]
 
 # run

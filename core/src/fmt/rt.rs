@@ -251,6 +251,29 @@ impl Argument<'_> {
             ArgumentType::Placeholder { formatter, value, .. } => unsafe { formatter(value, f) },
             // SAFETY: the caller promised this.
             ArgumentType::Count(_) => unsafe { unreachable_unchecked() },
+                //# How format_args! Separates Placeholder vs. Count Arguments
+                //# 1 Two distinct uses of Argument<'_> inside Arguments<'_>:
+                //#     - Printable values (ArgumentType::Placeholder): Created via
+                //#     Argument::new_display(&x), Argument::new_debug(&x), etc., for {} / {:?}
+                //#     placeholders. These hold (value, formatter_fn) and are formatted by
+                //#     calling arg.fmt(f).
+                //#     - Dynamic width/precision counts (ArgumentType::Count(u16)): Created via
+                //#     Argument::from_usize(&width) only when a format string uses dynamic
+                //#     width/precision like format_args!("{:1$}", val, width).
+                //# 2 How core::fmt::write consumes args: &[Argument<'_>]:
+                //#     - For each format placeholder (Placeholder), core::fmt::write first extracts
+                //#     any dynamic width or precision arguments by calling arg.as_u16() (which
+                //#     matches ArgumentType::Count(n) => Some(n)).
+                //#     - Only afterward does core::fmt::write call arg.fmt(f) on the value argument —
+                //#     which the format_args! compiler macro guarantees was constructed via
+                //#     Argument::new_* (ArgumentType::Placeholder), never Argument::from_usize 
+                //#     (ArgumentType::Count).
+                //# 3 Why unreachable_unchecked() is used instead of panic!:
+                //#     - In core::fmt, avoiding a panic branch inside Argument::fmt prevents pulling
+                //#     panic formatting code into every format_args! call site and eliminates a dead
+                //#     branch in release builds (while in debug builds with debug_assertions,
+                //#     unreachable_unchecked() turns into a trap/abort instruction if that invariant
+                //#     were ever violated).
         }
     }
 }

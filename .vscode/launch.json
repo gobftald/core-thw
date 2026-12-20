@@ -12,6 +12,9 @@
       "processCreateCommands": [
         "gdb-remote 1234",
         "target modules load --file option --slide 0",
+        // for loading breakpoints set earlier
+        "breakpoint disable",
+        "breakpoint enable",
         "breakpoint set --name _start",
         "continue"
       ],

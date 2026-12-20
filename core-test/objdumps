@@ -1,0 +1,52 @@
+set -l objdump (rustc --print sysroot)/lib/rustlib/aarch64-apple-darwin/bin/llvm-objdump
+$objdump -xD --demangle target/riscv32imc-unknown-none-elf/debug/option|less
+
+
+
+
+qemu-system-riscv32 -machine virt -cpu rv32,c=true,m=true -nographic -bios none -kernel target/riscv32imc-unknown-none-elf/release/core-test
+or put it in to config.toml:
+    runner = "qemu-system-riscv32 -machine virt -cpu rv32 -bios none -nographic -S -s -kernel"
+
+ha kill-elni kell:
+    pkill -f qemu-system-riscv32
+
+lldb target/riscv32imc-unknown-none-elf/debug/option
+    Capability gdb (xPack GNU GDB 14/16)
+        Stability on macOS ARM64 ->	Unstable — libc++abi C++ exception bug aborts (SIGABRT) on minor errors
+        Rust & LLVM integration	-> External — relies on GNU's separate DWARF/C++ expression evaluator
+        Bare-metal ELF loading -> Maps ELF addresses (0x80000000) automatically upon target remote
+        Built-in Terminal UI (TUI) -> layout split / layout asm (rich built-in terminal split panes)
+        Connect to QEMU	-> target remote :1234
+        Set Breakpoint -> b _start / b option.rs:12
+        Step Instruction / Line	-> si / ni (inst) · s / n (line)
+        Disassemble Function ->	disassemble (or disas)
+        View Registers -> info registers (or i r)
+        Inspect Raw Memory -> x/8wx 0x80000000
+        Print Local Variables -> info locals / p <var>
+    Capability lldb (MacPorts LLDB 18)
+        Stability on macOS ARM64 ->	Rock-solid — native C++/LLVM architecture, never crashes on bad commands
+        Rust & LLVM integration	-> Native — shares LLVM's DWARF parser and disassembly engine with rustc
+        Bare-metal ELF loading -> Requires target modules load --file <bin> --slide 0 after gdb-remote
+        Built-in Terminal UI (TUI) -> gui (basic curses view; best paired with VS Code CodeLLDB)
+        Connect to QEMU	-> gdb-remote 1234
+        Set Breakpoint -> b _start / b option.rs:12
+        Step Instruction / Line	-> si / ni (inst) · s / n (line)
+        Disassemble Function ->	disassemble -f (or disas -f)
+        View Registers -> register read (or reg read)
+        Inspect Raw Memory -> memory read -fx -s4 -c8 0x80000000
+        Print Local Variables -> frame variable (or fr v)
+    
+
+addr2line -f -C -i -e target/riscv32imc-unknown-none-elf/debug/option 0x8000119c 0x80000074 0x80000096  0x800000ba 0x80000028
+
+rustfilt '_ZN44_$LT$$RF$T$u20$as$u20$core..fmt..Display$GT$3fmt17h595047ec0e4a1531E'
+
+ddb target/riscv32imc-unknown-none-elf/debug/option | python3 -c '
+import re, sys
+blocks = sys.stdin.read().strip().split("\n\n")
+def addr(b):
+    m = re.search(r"address:\s*0x([0-9a-fA-F]+)", b)
+    return int(m.group(1), 16) if m else 0
+print("\n\n".join(sorted(blocks, key=addr)))
+'|less 

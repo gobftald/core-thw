@@ -169,6 +169,21 @@ pub const fn unlikely(b: bool) -> bool {
     }
 }
 
+//# 519
+/// Gets a reference to a static `Location` indicating where it was called.
+///
+/// Note that, unlike most intrinsics, this is safe to call;
+/// it does not require an `unsafe` block.
+/// Therefore, implementations must not require the user to uphold
+/// any safety invariants.
+///
+/// Consider using [`core::panic::Location::caller`] instead.
+#[rustc_intrinsic_const_stable_indirect]
+#[rustc_nounwind]
+#[rustc_intrinsic]
+//# 530
+pub const fn caller_location() -> &'static crate::panic::Location<'static>;
+
 //# 546
 /// Reinterprets the bits of a value of one type as another type.
 ///
@@ -670,6 +685,23 @@ pub const fn wrapping_add<T: Copy>(a: T, b: T) -> T;
 #[rustc_intrinsic]
 //# 2060
 pub const fn wrapping_sub<T: Copy>(a: T, b: T) -> T;
+
+//# 2090
+/// Computes `a - b`, saturating at numeric bounds.
+///
+/// Note that, unlike most intrinsics, this is safe to call;
+/// it does not require an `unsafe` block.
+/// Therefore, implementations must not require the user to uphold
+/// any safety invariants.
+///
+/// The stabilized versions of this intrinsic are available on the integer
+/// primitives via the `saturating_sub` method. For example,
+/// [`u32::saturating_sub`]
+#[rustc_intrinsic_const_stable_indirect]
+#[rustc_nounwind]
+#[rustc_intrinsic]
+//# 2103
+pub const fn saturating_sub<T: Copy>(a: T, b: T) -> T;
 
 //# 2160
 /// This is an implementation detail of [`crate::ptr::read`] and should

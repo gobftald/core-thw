@@ -240,6 +240,7 @@ macro_rules! panic_const {
             #[track_caller]
             #[rustc_const_stable_indirect] // must follow stable const rules since it is exposed to stable
             #[lang = stringify!($lang)]
+            //# 168
             pub const fn $lang() -> ! {
                 // Use Arguments::new_const instead of format_args!("{expr}") to potentially
                 // reduce size overhead. The format_args! macro uses str's Display trait to
@@ -262,7 +263,8 @@ macro_rules! panic_const {
 pub mod panic_const {
     use super::*;
     panic_const! {
-        panic_const_add_overflow = "attempt to add with overflow",
+        //# 188
+        panic_const_add_overflow = "attempt to add with overflow",  // see macro_rules! add_impl
         panic_const_sub_overflow = "attempt to subtract with overflow",
         panic_const_mul_overflow = "attempt to multiply with overflow",
         panic_const_div_overflow = "attempt to divide with overflow",

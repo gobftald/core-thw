@@ -246,7 +246,7 @@ impl<T: PointeeSized> NonNull<T> {
     #[must_use = "this returns the result of the operation, \
                   without modifying the original"]
     #[inline]
-    //# 
+    //# 502
     pub const fn cast<U>(self) -> NonNull<U> {
         // SAFETY: `self` is a `NonNull` pointer which is necessarily non-null
         // as *mut U (from *mut T -> *mut U) -> coerce *const U
@@ -460,6 +460,7 @@ impl<T: PointeeSized> Eq for NonNull<T> {}
 impl<T: PointeeSized> PartialEq for NonNull<T> {
     #[inline]
     #[allow(ambiguous_wide_pointer_comparisons)]
+    //# 1682
     fn eq(&self, other: &Self) -> bool {
         self.as_ptr() == other.as_ptr()
     }
